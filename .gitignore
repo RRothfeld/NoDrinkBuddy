@@ -1,0 +1,14 @@
+# Build artifacts & caches
+build/
+.gradle/
+
+# Private release signing keystore (never commit signing keys)
+signing/
+
+# APK Signature Scheme v4 sidecar files (only .apk binaries are versioned in dist/)
+dist/*.idsig
+
+# OS / IDE metadata
+.DS_Store
+.idea/
+*.iml

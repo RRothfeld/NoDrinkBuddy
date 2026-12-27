@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ndb_bg">#0F1412</color>
+    <color name="ndb_surface">#19221E</color>
+    <color name="ndb_surface_variant">#25322C</color>
+    <color name="ndb_text_primary">#F2F7F4</color>
+    <color name="ndb_text_secondary">#C4D3CA</color>
+    <color name="ndb_outline">#485B52</color>
+
+    <color name="ndb_primary">#82DFBC</color>
+    <color name="ndb_on_primary">#063324</color>
+    <color name="ndb_primary_container">#174F3C</color>
+    <color name="ndb_on_primary_container">#E2F7EE</color>
+
+    <color name="ndb_accent">#F49774</color>
+    <color name="ndb_on_accent">#441505</color>
+    <color name="ndb_accent_container">#602612</color>
+    <color name="ndb_on_accent_container">#FDE7DD</color>
+
+    <color name="ndb_buddy">#82B6EE</color>
+    <color name="ndb_on_buddy">#0A2440</color>
+    <color name="ndb_buddy_container">#163252</color>
+    <color name="ndb_on_buddy_container">#E2EFFC</color>
+
+    <color name="ndb_nav_bg">#151D19</color>
+</resources>
