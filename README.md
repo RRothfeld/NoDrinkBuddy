@@ -167,3 +167,9 @@ Alle historischen APKs liegen ebenfalls im Ordner [`dist/`](dist/).
 > **Medizinischer Hinweis:** No-Drink Buddy ist ein privates Selbsthilfe- und Tagebuch-Werkzeug und ersetzt keine ärztliche, psychologische oder therapeutische Beratung bzw. Behandlung. Bei akutem Hilfebedarf wende dich bitte an ärztliche Hilfe oder die bundesweite Sucht- & Drogen-Hotline (**01806 313031**) bzw. TelefonSeelsorge (**0800 111 0 111** / **0800 111 0 222**).
 
 Veröffentlicht unter der **[MIT-Lizenz](LICENSE)**.
+
+---
+
+## Hinweis zur KI-Nutzung
+
+Diese App wurde mit Unterstützung von Google Antigravity (Gemini) entwickelt.
