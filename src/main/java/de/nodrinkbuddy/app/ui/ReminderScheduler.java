@@ -42,10 +42,10 @@ public final class ReminderScheduler {
         if (nm == null) return;
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                "Tages-Erinnerung",
+                context.getString(R.string.notif_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT
         );
-        channel.setDescription("Freundliche tägliche Erinnerung für dein No-Drink Buddy Tagebuch.");
+        channel.setDescription(context.getString(R.string.notif_channel_desc));
         nm.createNotificationChannel(channel);
     }
 
@@ -81,11 +81,11 @@ public final class ReminderScheduler {
         boolean isFreeSoFar = (latestToday == null);
 
         String title = isFreeSoFar
-                ? "Heute ohne Alkohol geblieben?"
-                : "Kurzer Blick ins Tagebuch";
+                ? context.getString(R.string.notif_title_free)
+                : context.getString(R.string.notif_title_logged);
         String body = isFreeSoFar
-                ? "Tippe hier, um deinen alkoholfreien Tag anzusehen oder dein Tagebuch zu aktualisieren."
-                : "Möchtest du deine Einträge für heute noch kurz prüfen oder ergänzen?";
+                ? context.getString(R.string.notif_body_free)
+                : context.getString(R.string.notif_body_logged);
 
         Intent openIntent = new Intent(context, MainActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

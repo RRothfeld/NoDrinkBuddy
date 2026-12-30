@@ -43,7 +43,8 @@ public class DomainTests {
         testReminderScheduleNextTrigger();
         testQuickAmountsCustomization();
         testMonthlyCalendarGrid();
-        System.out.println("ALL 10 DOMAIN UNIT TESTS PASSED!");
+        testMultilingualCsvImport();
+        System.out.println("ALL 11 DOMAIN UNIT TESTS PASSED!");
     }
 
     private static void testPureAlcoholCalculation() {
@@ -195,5 +196,23 @@ public class DomainTests {
         assertEq(LocalDate.of(2026, 12, 1), grid.get(1), "Tuesday is Dec 1");
         assertEq(LocalDate.of(2026, 12, 31), grid.get(31), "Thursday is Dec 31");
         assertEq(null, grid.get(34), "trailing empty cell");
+    }
+
+    private static void testMultilingualCsvImport() {
+        String csv = "Date;Time;Category;Volume_ml;ABV;Pure_g;Status\n"
+                + "2026-12-20;;Alcohol-free;0;0.0;0.0;Alcohol-free\n"
+                + "2026-12-21;19:00;Beer;500;5.0;20.0;Logged\n"
+                + "2026-12-22;;Sans alcool;0;0,0;0,0;Sans alcool\n"
+                + "2026-12-23;20:30;Bière;330;5,0;13,2;Consommé\n"
+                + "2026-12-24;21:00;Vin;200;12,0;19,2;Consommé\n"
+                + "2026-12-25;22:00;Spiritueux;40;40,0;12,8;Consommé\n";
+        CsvImporter.ParsedCsv parsed = CsvImporter.parseDiaryCsv(csv, ZoneOffset.UTC);
+        assertEq(0, parsed.skippedInvalidRows, "zero skipped rows in EN/FR CSV");
+        assertEq(LocalDate.of(2026, 12, 20), parsed.earliestTrackedDate, "earliest tracked dry day preserved");
+        assertEq(4, parsed.entries.size(), "4 drink entries parsed across EN/FR");
+        assertEq(DrinkCategory.BEER, parsed.entries.get(0).category, "Beer -> BEER");
+        assertEq(DrinkCategory.BEER, parsed.entries.get(1).category, "Bière -> BEER");
+        assertEq(DrinkCategory.WINE, parsed.entries.get(2).category, "Vin -> WINE");
+        assertEq(DrinkCategory.SPIRITS, parsed.entries.get(3).category, "Spiritueux -> SPIRITS");
     }
 }

@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">No-Drink Buddy</string>
+
+    <!-- Navigation -->
+    <string name="nav_today">Heute</string>
+    <string name="nav_diary">Tagebuch</string>
+    <string name="nav_options">Optionen</string>
+
+    <!-- Categories -->
+    <string name="cat_beer">Bier</string>
+    <string name="cat_wine">Wein</string>
+    <string name="cat_spirits">Spirituosen</string>
+
+    <!-- Milestones -->
+    <string name="milestone_1d">1 Tag</string>
+    <string name="milestone_3d">3 Tage</string>
+    <string name="milestone_7d">1 Woche</string>
+    <string name="milestone_14d">2 Wochen</string>
+    <string name="milestone_30d">1 Monat</string>
+    <string name="milestone_60d">2 Monate</string>
+    <string name="milestone_90d">3 Monate</string>
+    <string name="milestone_180d">6 Monate</string>
+    <string name="milestone_365d">1 Jahr</string>
+
+    <!-- Default Buddy Help Message -->
+    <string name="default_help_message">Hallo, ich habe gerade das Bedürfnis etwas zu trinken und bräuchte etwas Ablenkung. Hast du kurz Zeit zu telefonieren oder dich mit mir zu treffen?</string>
+
+    <!-- Today: Buddy Hero & Follow-up -->
+    <string name="buddy_call_title">No-Drink Buddy anrufen</string>
+    <string name="buddy_call_sub_single">Ruft direkt %1$s an</string>
+    <string name="buddy_call_sub_multi">Ruft direkt %1$s an (+%2$d weitere)</string>
+    <string name="buddy_call_sub_empty">Tippen, um deinen ersten Buddy einzurichten</string>
+    <string name="buddy_setup_first_toast">Bitte zuerst mindestens einen No-Drink Buddy anlegen.</string>
+    <string name="buddy_msg_single">Nachricht an %1$s senden</string>
+    <string name="buddy_msg_multi">Nachricht an alle %1$d Buddies</string>
+
+    <string name="followup_title">%1$s nicht erreicht?</string>
+    <string name="followup_desc_next">Ruf direkt deinen nächsten Buddy an oder sende allen eine Nachricht.</string>
+    <string name="followup_desc_last">Du hast alle Buddies durchprobiert. Sende jetzt allen eine Nachricht.</string>
+    <string name="followup_call_next">Weiter: %1$s (#%2$d) anrufen</string>
+    <string name="followup_send_msg">Nachricht senden</string>
+    <string name="followup_done">Erreicht / Fertig</string>
+
+    <!-- Today: Gamification Card -->
+    <string name="streak_unit_one">Tag alkoholfrei</string>
+    <string name="streak_unit_other">Tage alkoholfrei</string>
+    <string name="streak_sub_drank">Heute getrunken – morgen startet eine neue Serie</string>
+    <string name="streak_sub_milestone">Geschafft: %1$s ohne Alkohol</string>
+    <string name="streak_sub_start">Heute bisher ohne Alkohol – guter Start</string>
+    <string name="strip_7d_hint">Letzte 7 Tage (Tag antippen, um dort Getränke einzutragen):</string>
+    <string name="today_short">Heute</string>
+    <string name="yesterday_short">Gestern</string>
+    <string name="next_goal_label">Nächstes Ziel: %1$s ohne Alkohol</string>
+    <string name="days_remaining_one">noch 1 Tag</string>
+    <string name="days_remaining_other">noch %1$d Tage</string>
+    <string name="stat_longest_streak">Längste Serie</string>
+    <string name="days_count_one">1 Tag</string>
+    <string name="days_count_other">%1$d Tage</string>
+    <string name="stat_last_30_days">Letzte 30 Tage</string>
+    <string name="stat_last_30_value">%1$d von %2$d alkoholfrei</string>
+    <string name="stat_buddy_contacted">Buddy kontaktiert</string>
+    <string name="times_count_one">1-mal</string>
+    <string name="times_count_other">%1$d-mal</string>
+
+    <!-- Today: Date Selector & Quick-Add -->
+    <string name="date_today_prefix">Heute, %1$s</string>
+    <string name="date_yesterday_prefix">Gestern, %1$s</string>
+    <string name="banner_today_free">✓  Heute bisher alkoholfrei</string>
+    <string name="banner_day_free">✓  Alkoholfreier Tag</string>
+    <string name="banner_today_logged">Heute eingetragen: %1$d ml</string>
+    <string name="banner_day_logged">Eingetragen: %1$d ml</string>
+    <string name="btn_undo">Rückgängig</string>
+    <string name="toast_removed_entry">%1$d ml %2$s entfernt</string>
+    <string name="toast_added_entry">+%1$d ml %2$s eingetragen</string>
+
+    <!-- Diary Tab -->
+    <string name="diary_dry_30_label">Alkoholfrei (letzte 30 Tage)</string>
+    <string name="diary_dry_30_value">%1$d von %2$d Tagen</string>
+    <string name="diary_last_7_label">Letzte 7 Tage</string>
+    <string name="diary_pure_alcohol_value">%1$s g Reinalkohol</string>
+    <string name="diary_delta_less">%1$d %% weniger als in der Vorwoche</string>
+    <string name="diary_delta_more">%1$d %% mehr als in der Vorwoche</string>
+    <string name="diary_delta_same">Genauso viel wie in der Vorwoche</string>
+    <string name="legend_alcohol_free">Alkoholfrei</string>
+    <string name="legend_drank">Getrunken</string>
+    <string name="calendar_tap_hint">Tag antippen, um direkt zu diesem Tag in der Tagesliste zu wechseln.</string>
+    <string name="diary_today_prefix">Heute · %1$s</string>
+    <string name="btn_delete">Löschen</string>
+    <string name="dialog_delete_entry_title">Eintrag löschen?</string>
+    <string name="dialog_delete_entry_msg">%1$d ml %2$s wirklich aus dem Tagebuch entfernen?</string>
+    <string name="toast_entry_deleted">Eintrag gelöscht.</string>
+
+    <!-- Options: Categories -->
+    <string name="opt_cat1_title">1. No-Drink Buddies &amp; Hilfe</string>
+    <string name="opt_cat1_empty">Noch keine Buddies hinterlegt</string>
+    <string name="opt_cat1_summary_one">1 Buddy · Haupt-Buddy: %1$s</string>
+    <string name="opt_cat1_summary_multi">%1$d Buddies · #1 %2$s</string>
+
+    <string name="opt_cat2_title">2. Getränke &amp; Mengen-Buttons</string>
+    <string name="opt_cat2_summary">%1$s (%2$d), %3$s (%4$d), %5$s (%6$d)</string>
+
+    <string name="opt_cat3_title">3. Erinnerungen</string>
+    <string name="opt_cat3_active">Aktiv · Täglich um %1$s</string>
+    <string name="opt_cat3_off">Ausgeschaltet</string>
+
+    <string name="opt_cat4_title">4. Datensicherung (CSV)</string>
+    <string name="opt_cat4_summary">Tagebuch exportieren oder importieren</string>
+
+    <string name="opt_cat5_title">5. Darstellung, Sprache &amp; Berechtigungen</string>
+    <string name="opt_cat5_summary">Sprache: %1$s · Schrift %2$d %% · Telefon %3$s</string>
+    <string name="status_active_short">aktiv</string>
+    <string name="status_missing_short">fehlt</string>
+
+    <!-- Options: Category 1 (Buddies & Message) -->
+    <string name="buddies_order_hint">Beim Tippen auf den Buddy-Knopf wird immer #1 zuerst angerufen. Mit ↑ und ↓ kannst du die Reihenfolge einfach tauschen.</string>
+    <string name="btn_add_manual">+ Selbst eingeben</string>
+    <string name="btn_from_contacts">Aus Kontakten</string>
+    <string name="buddies_empty_box">Noch keine Buddies hinterlegt. Füge eine Vertrauensperson hinzu, um den Anruf-Knopf zu nutzen.</string>
+    <string name="buddy_rank_primary">#1 Haupt-Buddy</string>
+    <string name="btn_edit">Ändern</string>
+    <string name="dialog_delete_buddy_title">Buddy entfernen?</string>
+    <string name="dialog_delete_buddy_msg">%1$s (%2$s) wirklich aus deiner Buddy-Liste entfernen?</string>
+    <string name="btn_remove">Entfernen</string>
+    <string name="toast_buddy_removed">%1$s entfernt.</string>
+    <string name="help_msg_title">Vorlage für Hilfe-Nachricht</string>
+    <string name="help_msg_desc">Wird beim Senden per SMS oder beim Teilen mit einer anderen App vorgeschlagen.</string>
+    <string name="btn_default_text">Standardtext</string>
+    <string name="toast_default_text_restored">Standardtext wiederhergestellt.</string>
+    <string name="btn_save">Speichern</string>
+    <string name="toast_msg_saved">Nachricht gespeichert.</string>
+
+    <!-- Options: Category 2 (Drinks & Amounts) -->
+    <string name="amounts_section_title">Mengen-Buttons je Alkoholart</string>
+    <string name="amounts_section_desc">Tippe auf eine Menge zum Ändern, auf ✕ zum Entfernen oder füge weitere Mengen-Buttons hinzu (1 bis 8 je Getränk).</string>
+    <string name="cat_buttons_header_one">%1$s (1 Button)</string>
+    <string name="cat_buttons_header_other">%1$s (%2$d Buttons)</string>
+    <string name="btn_reset_default">Standard</string>
+    <string name="toast_amounts_reset">%1$s: Standardmengen wiederhergestellt.</string>
+    <string name="btn_add_amount">+ Menge für %1$s hinzufügen</string>
+    <string name="toast_amount_removed">+%1$d ml entfernt.</string>
+    <string name="dialog_amount_hint">Menge in ml (z. B. 20, 100, 330)</string>
+    <string name="dialog_amount_title_add">Neue Menge für %1$s</string>
+    <string name="dialog_amount_title_edit">Menge für %1$s ändern</string>
+    <string name="toast_invalid_number">Bitte eine gültige Zahl eingeben.</string>
+    <string name="toast_amount_range">Bitte eine Menge zwischen 1 und 5000 ml wählen.</string>
+    <string name="toast_amount_exists">+%1$d ml gibt es bereits.</string>
+    <string name="toast_amounts_updated">%1$s-Buttons aktualisiert.</string>
+    <string name="abv_section_title">Standard-Alkoholgehalt (% Vol.)</string>
+    <string name="abv_section_desc">Für die Schätzung des Reinalkohols in Gramm im Tagebuch.</string>
+    <string name="abv_label_fmt">%1$s %%</string>
+    <string name="btn_save_abv">Alkoholwerte speichern</string>
+    <string name="toast_abv_saved">Alkoholwerte gespeichert.</string>
+
+    <!-- Options: Category 3 (Reminders) -->
+    <string name="reminder_desc">Erinnert dich einmal täglich freundlich an dein Tagebuch.</string>
+    <string name="time_format">%1$02d:%2$02d Uhr</string>
+    <string name="toast_reminder_enabled">Tages-Erinnerung um %1$s aktiviert.</string>
+    <string name="toast_reminder_disabled">Tages-Erinnerung deaktiviert.</string>
+    <string name="reminder_time_label">Uhrzeit: %1$s</string>
+    <string name="btn_change_time">Zeit ändern</string>
+    <string name="btn_test_notification">Test-Benachrichtigung senden</string>
+    <string name="toast_test_notification_sent">Test-Benachrichtigung gesendet.</string>
+    <string name="toast_reminder_updated">Erinnerung auf %1$s gestellt.</string>
+    <string name="toast_notif_perm_needed">Ohne Benachrichtigungs-Berechtigung kann keine Erinnerung angezeigt werden.</string>
+
+    <!-- Options: Category 4 (CSV Backup) -->
+    <string name="csv_desc">Sichere dein gesamtes Tagebuch als CSV-Datei (für Excel / Sicherung) oder importiere eine zuvor exportierte CSV-Datei. Bereits vorhandene Einträge werden beim Import nicht doppelt angelegt.</string>
+    <string name="btn_csv_export">Tagebuch als CSV speichern (Export)</string>
+    <string name="btn_csv_import">Tagebuch aus CSV importieren</string>
+
+    <!-- Options: Category 5 (Language, Display & Permissions) -->
+    <string name="lang_section_title">App-Sprache</string>
+    <string name="lang_section_desc">Folgt standardmäßig deiner Android-Systemsprache oder lässt sich hier fest einstellen.</string>
+    <string name="lang_system">System</string>
+    <string name="lang_en">English</string>
+    <string name="lang_de">Deutsch</string>
+    <string name="lang_fr">Français</string>
+
+    <string name="font_section_title">Schriftgröße &amp; Lesbarkeit</string>
+    <string name="font_section_desc">Die App nutzt automatisch deine Android-System-Schriftgröße (aktuell: %1$d %%).</string>
+    <string name="btn_open_display_settings">Android-Schriftgröße anpassen</string>
+    <string name="toast_display_settings_error">Display-Einstellungen konnten nicht geöffnet werden.</string>
+
+    <string name="perm_section_title">Berechtigungen &amp; SMS-Hinweis</string>
+    <string name="perm_direct_calls">Direkte Telefonanrufe</string>
+    <string name="perm_status_active">✓ Aktiv</string>
+    <string name="perm_status_missing">Fehlt</string>
+    <string name="perm_sms_sending">SMS-Versand</string>
+    <string name="perm_sms_direct">✓ Direktversand aktiv</string>
+    <string name="perm_sms_app">✓ Über SMS-App</string>
+    <string name="btn_grant_phone_perm">Telefon-Berechtigung erteilen</string>
+    <string name="sms_android13_hint">Hinweis zu SMS: Android schützt private Apps vor stillem SMS-Versand. Deshalb öffnet No-Drink Buddy einfach deine gewohnte SMS-App mit allen Empfängern &amp; Text vorbefüllt – oder teilt den Text mit einer anderen beliebigen App.\n\nOptional für Direktversand ohne SMS-App: App-Info öffnen → oben rechts ⋮ → „Eingeschränkte Einstellungen zulassen“ → Berechtigungen → SMS erlauben.</string>
+    <string name="btn_open_app_info">App-Info in Android öffnen</string>
+
+    <!-- Dialogs & Common Actions -->
+    <string name="btn_cancel">Abbrechen</string>
+    <string name="btn_ok">OK</string>
+    <string name="dialog_buddy_add_title">Buddy hinzufügen</string>
+    <string name="dialog_buddy_edit_title">Buddy bearbeiten</string>
+    <string name="hint_buddy_name">Name (z. B. Anna)</string>
+    <string name="hint_buddy_phone">Telefonnummer (z. B. +49 170 …)</string>
+    <string name="toast_buddy_missing_fields">Bitte Name und Nummer eingeben.</string>
+    <string name="toast_buddy_added">%1$s hinzugefügt.</string>
+    <string name="toast_buddy_updated">%1$s aktualisiert.</string>
+    <string name="toast_contact_added">%1$s als Buddy hinzugefügt.</string>
+    <string name="toast_contact_error">Kontakt konnte nicht gelesen werden.</string>
+
+    <string name="dialog_send_msg_title">Nachricht senden</string>
+    <string name="dialog_send_msg_recipients">Buddies (%1$d): %2$s</string>
+    <string name="btn_send_sms_direct">Direkt per SMS senden</string>
+    <string name="btn_open_sms_app">In SMS-App öffnen</string>
+    <string name="hint_open_sms_app">Öffnet die SMS-App mit Empfängern &amp; Text vorbefüllt.</string>
+    <string name="btn_share_other_app">Text mit anderer App teilen</string>
+    <string name="hint_share_other_app">Wähle eine beliebige installierte App (z. B. Messenger, E-Mail).</string>
+    <string name="share_chooser_title">Text mit anderer App teilen</string>
+    <string name="log_shared_other_app">Mit anderer App geteilt</string>
+    <string name="toast_dialer_opened">Wählfeld für %1$s geöffnet (für Sofort-Anruf Berechtigung erteilen).</string>
+
+    <!-- Telephony & SMS Feedback -->
+    <string name="sms_sent_directly">SMS an %1$d Buddy(s) gesendet.</string>
+    <string name="sms_opened_app">SMS-App mit Empfängern &amp; Text geöffnet – bitte dort auf Senden tippen.</string>
+    <string name="sms_err_no_buddies">Keine Buddies hinterlegt.</string>
+    <string name="sms_err_empty">SMS-Nachricht ist leer.</string>
+    <string name="sms_err_no_numbers">Keine gültigen Telefonnummern gefunden.</string>
+    <string name="sms_err_no_app">Keine SMS-App gefunden.</string>
+
+    <!-- CSV Import/Export Feedback -->
+    <string name="csv_open_error">CSV-Datei konnte nicht geöffnet werden.</string>
+    <string name="csv_import_failed_title">Import fehlgeschlagen</string>
+    <string name="csv_import_no_data">Die ausgewählte Datei enthält keine gültigen Tagebuch-Daten im No-Drink Buddy CSV-Format.</string>
+    <string name="csv_import_done_title">CSV-Import abgeschlossen</string>
+    <string name="csv_import_added_one">1 Eintrag importiert.</string>
+    <string name="csv_import_added_other">%1$d Einträge importiert.</string>
+    <string name="csv_import_duplicates">%1$d bereits vorhandene Einträge wurden übersprungen.</string>
+    <string name="csv_import_dry_since">Alkoholfreie Tage ab %1$s übernommen.</string>
+    <string name="csv_import_invalid">%1$d ungültige Zeilen übersprungen.</string>
+    <string name="csv_import_error">Import fehlgeschlagen: %1$s</string>
+    <string name="csv_save_success">Tagebuch als CSV gespeichert.</string>
+    <string name="csv_save_error">Speichern fehlgeschlagen: %1$s</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Tages-Erinnerung</string>
+    <string name="notif_channel_desc">Freundliche tägliche Erinnerung für dein No-Drink Buddy Tagebuch.</string>
+    <string name="notif_title_free">Heute ohne Alkohol geblieben?</string>
+    <string name="notif_body_free">Tippe hier, um deinen alkoholfreien Tag anzusehen oder dein Tagebuch zu aktualisieren.</string>
+    <string name="notif_title_logged">Kurzer Blick ins Tagebuch</string>
+    <string name="notif_body_logged">Möchtest du deine Einträge für heute noch kurz prüfen oder ergänzen?</string>
+</resources>

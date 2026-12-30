@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
@@ -39,6 +40,7 @@ import de.nodrinkbuddy.app.domain.BuddyOrderHelper;
 import de.nodrinkbuddy.app.domain.DiaryStatsCalculator;
 import de.nodrinkbuddy.app.domain.QuickAmountHelper;
 import de.nodrinkbuddy.app.ui.BuddyTelephonyHelper;
+import de.nodrinkbuddy.app.ui.LocaleHelper;
 import de.nodrinkbuddy.app.ui.ReminderScheduler;
 import de.nodrinkbuddy.app.ui.UiKit;
 
@@ -46,6 +48,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -69,12 +72,10 @@ public class MainActivity extends Activity {
     private static final int REQ_SAVE_CSV = 202;
     private static final int REQ_IMPORT_CSV = 203;
 
-    private static final Locale GERMAN = Locale.GERMANY;
-    private static final DateTimeFormatter SHORT_DATE_FMT = DateTimeFormatter.ofPattern("d. MMM yyyy", GERMAN);
-    private static final DateTimeFormatter DIARY_DATE_FMT = DateTimeFormatter.ofPattern("EEE, d. MMM yyyy", GERMAN);
-    private static final DateTimeFormatter MONTH_YEAR_FMT = DateTimeFormatter.ofPattern("MMMM yyyy", GERMAN);
-    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm", GERMAN);
-    private static final String[] WEEKDAY_HEADERS = new String[]{"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
+    private static final String STATE_TAB = "state_tab";
+    private static final String STATE_EXPANDED_CATS = "state_expanded_cats";
+
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm", Locale.US);
 
     private enum Tab {
         TODAY, DIARY, OPTIONS
@@ -117,19 +118,149 @@ public class MainActivity extends Activity {
     private LinearLayout navBar;
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase));
+    }
+
+    private Locale activeLocale() {
+        return LocaleHelper.activeLocale(this);
+    }
+
+    private Models.AppSettings loadLocalizedSettings() {
+        return prefs.loadSettings(getString(R.string.default_help_message));
+    }
+
+    private String categoryLabel(DrinkCategory category) {
+        switch (category) {
+            case BEER:
+                return getString(R.string.cat_beer);
+            case WINE:
+                return getString(R.string.cat_wine);
+            case SPIRITS:
+                return getString(R.string.cat_spirits);
+            default:
+                return category.getDisplayName();
+        }
+    }
+
+    private String milestoneLabel(DiaryStatsCalculator.Milestone m) {
+        switch (m.days) {
+            case 1:
+                return getString(R.string.milestone_1d);
+            case 3:
+                return getString(R.string.milestone_3d);
+            case 7:
+                return getString(R.string.milestone_7d);
+            case 14:
+                return getString(R.string.milestone_14d);
+            case 30:
+                return getString(R.string.milestone_30d);
+            case 60:
+                return getString(R.string.milestone_60d);
+            case 90:
+                return getString(R.string.milestone_90d);
+            case 180:
+                return getString(R.string.milestone_180d);
+            case 365:
+                return getString(R.string.milestone_365d);
+            default:
+                return m.title;
+        }
+    }
+
+    private String formatShortDate(LocalDate date) {
+        Locale loc = activeLocale();
+        String pattern;
+        if ("de".equals(loc.getLanguage())) {
+            pattern = "d. MMM yyyy";
+        } else if ("fr".equals(loc.getLanguage())) {
+            pattern = "d MMM yyyy";
+        } else {
+            pattern = "MMM d, yyyy";
+        }
+        return date.format(DateTimeFormatter.ofPattern(pattern, loc));
+    }
+
+    private String formatDiaryDate(LocalDate date) {
+        Locale loc = activeLocale();
+        String pattern;
+        if ("de".equals(loc.getLanguage())) {
+            pattern = "EEE, d. MMM yyyy";
+        } else if ("fr".equals(loc.getLanguage())) {
+            pattern = "EEE d MMM yyyy";
+        } else {
+            pattern = "EEE, MMM d, yyyy";
+        }
+        return capitalizeFirst(date.format(DateTimeFormatter.ofPattern(pattern, loc)), loc);
+    }
+
+    private String formatMonthYear(YearMonth ym) {
+        Locale loc = activeLocale();
+        return capitalizeFirst(ym.format(DateTimeFormatter.ofPattern("MMMM yyyy", loc)), loc);
+    }
+
+    private String formatShortWeekday(DayOfWeek dow) {
+        Locale loc = activeLocale();
+        String raw = dow.getDisplayName(TextStyle.SHORT, loc).replace(".", "").trim();
+        int maxLen = "de".equals(loc.getLanguage()) ? 2 : 3;
+        if (raw.length() > maxLen) {
+            raw = raw.substring(0, maxLen);
+        }
+        return capitalizeFirst(raw, loc);
+    }
+
+    private String formatClockTime(int hour, int minute) {
+        return getString(R.string.time_format, hour, minute);
+    }
+
+    private static String capitalizeFirst(String text, Locale loc) {
+        if (text == null || text.isEmpty()) return "";
+        return text.substring(0, 1).toUpperCase(loc) + text.substring(1);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         db = AppDatabaseHelper.getInstance(this);
         prefs = new AppPreferences(this);
         expandedDiaryDates.add(LocalDate.now());
 
-        Models.AppSettings initial = prefs.loadSettings();
+        if (savedInstanceState != null) {
+            String savedTab = savedInstanceState.getString(STATE_TAB);
+            if (savedTab != null) {
+                try {
+                    currentTab = Tab.valueOf(savedTab);
+                } catch (IllegalArgumentException ignored) {}
+            }
+            ArrayList<String> savedCats = savedInstanceState.getStringArrayList(STATE_EXPANDED_CATS);
+            if (savedCats != null) {
+                expandedOptionCategories.clear();
+                for (String c : savedCats) {
+                    try {
+                        expandedOptionCategories.add(OptionCategory.valueOf(c));
+                    } catch (IllegalArgumentException ignored) {}
+                }
+            }
+        }
+
+        Models.AppSettings initial = loadLocalizedSettings();
         if (initial.reminderEnabled && ReminderScheduler.hasNotificationPermission(this)) {
             ReminderScheduler.scheduleDailyReminder(this, initial.reminderHour, initial.reminderMinute);
         }
 
         buildRootLayout();
         renderCurrentTab();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_TAB, currentTab.name());
+        ArrayList<String> cats = new ArrayList<>();
+        for (OptionCategory c : expandedOptionCategories) {
+            cats.add(c.name());
+        }
+        outState.putStringArrayList(STATE_EXPANDED_CATS, cats);
     }
 
     @Override
@@ -229,9 +360,9 @@ public class MainActivity extends Activity {
 
     private void renderNavBar() {
         navBar.removeAllViews();
-        navBar.addView(buildNavItem(Tab.TODAY, "Heute", R.drawable.ic_home));
-        navBar.addView(buildNavItem(Tab.DIARY, "Tagebuch", R.drawable.ic_diary));
-        navBar.addView(buildNavItem(Tab.OPTIONS, "Optionen", R.drawable.ic_options));
+        navBar.addView(buildNavItem(Tab.TODAY, getString(R.string.nav_today), R.drawable.ic_home));
+        navBar.addView(buildNavItem(Tab.DIARY, getString(R.string.nav_diary), R.drawable.ic_diary));
+        navBar.addView(buildNavItem(Tab.OPTIONS, getString(R.string.nav_options), R.drawable.ic_options));
     }
 
     private View buildNavItem(Tab tab, String title, int iconRes) {
@@ -297,28 +428,28 @@ public class MainActivity extends Activity {
 
         switch (currentTab) {
             case TODAY:
-                topBarTitle.setText("No-Drink Buddy");
+                topBarTitle.setText(R.string.app_name);
                 renderTodayScreen();
                 break;
             case DIARY:
-                topBarTitle.setText("Tagebuch");
+                topBarTitle.setText(R.string.nav_diary);
                 renderDiaryScreen();
                 break;
             case OPTIONS:
-                topBarTitle.setText("Optionen");
+                topBarTitle.setText(R.string.nav_options);
                 renderOptionsScreen();
                 break;
         }
     }
 
     // =========================================================================
-    // TAB 1: HEUTE (BUDDY-KNOPF + GAMIFIKATION + SCHNELLERFASSUNG)
+    // TAB 1: TODAY (BUDDY HERO + GAMIFICATION + QUICK-ADD)
     // =========================================================================
 
     private void renderTodayScreen() {
         List<Models.DrinkEntry> allEntries = db.getAllDrinkEntries();
         List<Models.Buddy> buddies = db.getAllBuddiesOrdered();
-        Models.AppSettings settings = prefs.loadSettings();
+        Models.AppSettings settings = loadLocalizedSettings();
         int buddyContactCount = db.getBuddyContactCount();
         LocalDate today = LocalDate.now();
 
@@ -334,7 +465,7 @@ public class MainActivity extends Activity {
         contentContainer.addView(buildGamificationCard(stats));
         contentContainer.addView(UiKit.spacer(this, 18));
 
-        // 3. Date selector (default: Heute, synced with 7-day strip)
+        // 3. Date selector (default: today, synced with 7-day strip)
         contentContainer.addView(buildDateSelectorBar(today));
         contentContainer.addView(UiKit.spacer(this, 10));
 
@@ -394,7 +525,7 @@ public class MainActivity extends Activity {
 
             followCard.addView(UiKit.label(
                     this,
-                    lastCalledBuddyName + " nicht erreicht?",
+                    getString(R.string.followup_title, lastCalledBuddyName),
                     19f,
                     UiKit.color(this, R.color.ndb_on_buddy_container),
                     true
@@ -402,9 +533,7 @@ public class MainActivity extends Activity {
             followCard.addView(UiKit.spacer(this, 6));
             followCard.addView(UiKit.label(
                     this,
-                    nextBuddy != null
-                            ? "Ruf direkt deinen nächsten Buddy an oder sende allen eine Nachricht."
-                            : "Du hast alle Buddies durchprobiert. Sende jetzt allen eine Nachricht.",
+                    getString(nextBuddy != null ? R.string.followup_desc_next : R.string.followup_desc_last),
                     15f,
                     UiKit.color(this, R.color.ndb_on_buddy_container),
                     false
@@ -414,7 +543,7 @@ public class MainActivity extends Activity {
             if (nextBuddy != null) {
                 TextView nextCallBtn = UiKit.pillButton(
                         this,
-                        "Weiter: " + nextBuddy.name + " (#" + (nextIndex + 1) + ") anrufen",
+                        getString(R.string.followup_call_next, nextBuddy.name, nextIndex + 1),
                         UiKit.color(this, R.color.ndb_buddy),
                         UiKit.color(this, R.color.ndb_on_buddy),
                         0, 0, 16, 56,
@@ -430,7 +559,7 @@ public class MainActivity extends Activity {
 
             TextView smsBtn = UiKit.pillButton(
                     this,
-                    "Nachricht senden",
+                    getString(R.string.followup_send_msg),
                     nextBuddy == null ? UiKit.color(this, R.color.ndb_buddy) : UiKit.color(this, R.color.ndb_surface),
                     nextBuddy == null ? UiKit.color(this, R.color.ndb_on_buddy) : UiKit.color(this, R.color.ndb_text_primary),
                     UiKit.color(this, R.color.ndb_buddy),
@@ -445,7 +574,7 @@ public class MainActivity extends Activity {
 
             TextView doneBtn = UiKit.pillButton(
                     this,
-                    "Erreicht / Fertig",
+                    getString(R.string.followup_done),
                     UiKit.color(this, R.color.ndb_surface),
                     UiKit.color(this, R.color.ndb_on_buddy_container),
                     UiKit.color(this, R.color.ndb_outline), 1, 14, 50,
@@ -490,7 +619,7 @@ public class MainActivity extends Activity {
                 expandedOptionCategories.add(OptionCategory.BUDDIES);
                 currentTab = Tab.OPTIONS;
                 renderCurrentTab();
-                Toast.makeText(this, "Bitte zuerst mindestens einen No-Drink Buddy anlegen.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.buddy_setup_first_toast), Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -511,14 +640,17 @@ public class MainActivity extends Activity {
         LinearLayout textCol = new LinearLayout(this);
         textCol.setOrientation(LinearLayout.VERTICAL);
         textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        textCol.addView(UiKit.label(this, "No-Drink Buddy anrufen", 20f, UiKit.color(this, R.color.ndb_on_buddy), true));
+        textCol.addView(UiKit.label(this, getString(R.string.buddy_call_title), 20f, UiKit.color(this, R.color.ndb_on_buddy), true));
 
         String subText;
         if (firstBuddy != null) {
-            String extra = buddies.size() > 1 ? " (+" + (buddies.size() - 1) + " weitere)" : "";
-            subText = "Ruft direkt " + firstBuddy.name + " an" + extra;
+            if (buddies.size() > 1) {
+                subText = getString(R.string.buddy_call_sub_multi, firstBuddy.name, buddies.size() - 1);
+            } else {
+                subText = getString(R.string.buddy_call_sub_single, firstBuddy.name);
+            }
         } else {
-            subText = "Tippen, um deinen ersten Buddy einzurichten";
+            subText = getString(R.string.buddy_call_sub_empty);
         }
         TextView subTv = UiKit.label(this, subText, 15f, UiKit.color(this, R.color.ndb_on_buddy), false);
         subTv.setPadding(0, UiKit.dp(this, 3), 0, 0);
@@ -553,8 +685,8 @@ public class MainActivity extends Activity {
             smsBtn.addView(UiKit.hSpacer(this, 10));
 
             String smsLabel = buddies.size() == 1
-                    ? "Nachricht an " + buddies.get(0).name + " senden"
-                    : "Nachricht an alle " + buddies.size() + " Buddies";
+                    ? getString(R.string.buddy_msg_single, buddies.get(0).name)
+                    : getString(R.string.buddy_msg_multi, buddies.size());
             smsBtn.addView(UiKit.label(this, smsLabel, 16f, UiKit.color(this, R.color.ndb_buddy), true));
             wrapper.addView(smsBtn);
         }
@@ -577,7 +709,7 @@ public class MainActivity extends Activity {
         streakLine.addView(UiKit.hSpacer(this, 10));
         TextView unitTv = UiKit.label(
                 this,
-                stats.currentDryStreakDays == 1 ? "Tag alkoholfrei" : "Tage alkoholfrei",
+                getString(stats.currentDryStreakDays == 1 ? R.string.streak_unit_one : R.string.streak_unit_other),
                 18f,
                 UiKit.color(this, R.color.ndb_text_primary),
                 true
@@ -589,18 +721,18 @@ public class MainActivity extends Activity {
 
         String subtitle;
         if (!stats.isTodayAlcoholFree) {
-            subtitle = "Heute getrunken – morgen startet eine neue Serie";
+            subtitle = getString(R.string.streak_sub_drank);
         } else if (stats.achievedMilestone != null) {
-            subtitle = "Geschafft: " + stats.achievedMilestone.title + " ohne Alkohol";
+            subtitle = getString(R.string.streak_sub_milestone, milestoneLabel(stats.achievedMilestone));
         } else {
-            subtitle = "Heute bisher ohne Alkohol – guter Start";
+            subtitle = getString(R.string.streak_sub_start);
         }
         card.addView(UiKit.label(this, subtitle, 15f, UiKit.color(this, R.color.ndb_text_secondary), false));
         card.addView(UiKit.spacer(this, 16));
 
         card.addView(UiKit.label(
                 this,
-                "Letzte 7 Tage (Tag antippen, um dort Getränke einzutragen):",
+                getString(R.string.strip_7d_hint),
                 13.5f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
@@ -663,8 +795,8 @@ public class MainActivity extends Activity {
             col.addView(circleBox);
 
             String dayLabel = dot.isToday
-                    ? "Heute"
-                    : dot.date.getDayOfWeek().getDisplayName(TextStyle.SHORT, GERMAN).substring(0, 2);
+                    ? getString(R.string.today_short)
+                    : formatShortWeekday(dot.date.getDayOfWeek());
             TextView dayTv = UiKit.label(
                     this,
                     dayLabel,
@@ -688,7 +820,7 @@ public class MainActivity extends Activity {
             mRow.setOrientation(LinearLayout.HORIZONTAL);
             TextView mLeft = UiKit.label(
                     this,
-                    "Nächstes Ziel: " + stats.nextMilestone.title + " ohne Alkohol",
+                    getString(R.string.next_goal_label, milestoneLabel(stats.nextMilestone)),
                     14f,
                     UiKit.color(this, R.color.ndb_text_secondary),
                     false
@@ -697,7 +829,9 @@ public class MainActivity extends Activity {
             mRow.addView(mLeft);
 
             mRow.addView(UiKit.hSpacer(this, 8));
-            String rem = stats.daysToNextMilestone == 1 ? "noch 1 Tag" : "noch " + stats.daysToNextMilestone + " Tage";
+            String rem = stats.daysToNextMilestone == 1
+                    ? getString(R.string.days_remaining_one)
+                    : getString(R.string.days_remaining_other, stats.daysToNextMilestone);
             mRow.addView(UiKit.label(this, rem, 14f, UiKit.color(this, R.color.ndb_primary), true));
             card.addView(mRow);
             card.addView(UiKit.spacer(this, 7));
@@ -726,19 +860,23 @@ public class MainActivity extends Activity {
         card.addView(UiKit.divider(this));
 
         // Proposal B: clean stacked summary rows below (zero crowding at any font size)
-        String longestValue = stats.longestDryStreakDays
-                + (stats.longestDryStreakDays == 1 ? " Tag" : " Tage");
-        card.addView(buildStatListRow("Längste Serie", longestValue, true));
+        String longestValue = stats.longestDryStreakDays == 1
+                ? getString(R.string.days_count_one)
+                : getString(R.string.days_count_other, stats.longestDryStreakDays);
+        card.addView(buildStatListRow(getString(R.string.stat_longest_streak), longestValue, true));
         card.addView(UiKit.spacer(this, 8));
         card.addView(buildStatListRow(
-                "Letzte 30 Tage",
-                stats.dryDaysLast30 + " von " + stats.trackedDaysLast30 + " alkoholfrei",
+                getString(R.string.stat_last_30_days),
+                getString(R.string.stat_last_30_value, stats.dryDaysLast30, stats.trackedDaysLast30),
                 true
         ));
         card.addView(UiKit.spacer(this, 8));
+        String contactVal = stats.buddyContactCount == 1
+                ? getString(R.string.times_count_one)
+                : getString(R.string.times_count_other, stats.buddyContactCount);
         card.addView(buildStatListRow(
-                "Buddy kontaktiert",
-                stats.buddyContactCount + "-mal",
+                getString(R.string.stat_buddy_contacted),
+                contactVal,
                 false
         ));
 
@@ -787,13 +925,14 @@ public class MainActivity extends Activity {
         prevBtn.setLayoutParams(new LinearLayout.LayoutParams(UiKit.dp(this, 52), LinearLayout.LayoutParams.WRAP_CONTENT));
         row.addView(prevBtn);
 
+        String formatted = formatShortDate(selectedDate);
         String title;
         if (selectedDate.equals(today)) {
-            title = "Heute, " + selectedDate.format(SHORT_DATE_FMT);
+            title = getString(R.string.date_today_prefix, formatted);
         } else if (selectedDate.equals(today.minusDays(1))) {
-            title = "Gestern, " + selectedDate.format(SHORT_DATE_FMT);
+            title = getString(R.string.date_yesterday_prefix, formatted);
         } else {
-            title = selectedDate.format(SHORT_DATE_FMT);
+            title = formatted;
         }
 
         TextView dateBtn = UiKit.pillButton(
@@ -810,7 +949,7 @@ public class MainActivity extends Activity {
 
         if (!isToday) {
             TextView todayChip = UiKit.pillButton(
-                    this, "Heute",
+                    this, getString(R.string.today_short),
                     UiKit.color(this, R.color.ndb_primary_container),
                     UiKit.color(this, R.color.ndb_on_primary_container),
                     UiKit.color(this, R.color.ndb_primary), 1, 12, 44,
@@ -877,8 +1016,8 @@ public class MainActivity extends Activity {
         ));
 
         String text = isFree
-                ? (isToday ? "✓  Heute bisher alkoholfrei" : "✓  Alkoholfreier Tag")
-                : (isToday ? "Heute eingetragen: " : "Eingetragen: ") + totalMl + " ml";
+                ? getString(isToday ? R.string.banner_today_free : R.string.banner_day_free)
+                : getString(isToday ? R.string.banner_today_logged : R.string.banner_day_logged, totalMl);
         TextView tv = UiKit.label(
                 this,
                 text,
@@ -892,7 +1031,7 @@ public class MainActivity extends Activity {
         if (canUndo) {
             bar.addView(UiKit.hSpacer(this, 8));
             TextView undoBtn = UiKit.pillButton(
-                    this, "Rückgängig",
+                    this, getString(R.string.btn_undo),
                     UiKit.color(this, R.color.ndb_surface),
                     UiKit.color(this, R.color.ndb_primary),
                     UiKit.color(this, R.color.ndb_primary), 1, 12, 42,
@@ -902,7 +1041,7 @@ public class MainActivity extends Activity {
                             db.deleteDrinkEntry(latest.id);
                             Toast.makeText(
                                     this,
-                                    latest.volumeMl + " ml " + latest.category.getDisplayName() + " entfernt",
+                                    getString(R.string.toast_removed_entry, latest.volumeMl, categoryLabel(latest.category)),
                                     Toast.LENGTH_SHORT
                             ).show();
                             renderCurrentTab();
@@ -929,7 +1068,7 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView catTv = UiKit.label(this, cat.getDisplayName(), 19f, UiKit.color(this, R.color.ndb_text_primary), true);
+        TextView catTv = UiKit.label(this, categoryLabel(cat), 19f, UiKit.color(this, R.color.ndb_text_primary), true);
         catTv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(catTv);
 
@@ -979,7 +1118,7 @@ public class MainActivity extends Activity {
                     );
                     Toast.makeText(
                             this,
-                            "+" + ml + " ml " + cat.getDisplayName() + " eingetragen",
+                            getString(R.string.toast_added_entry, ml, categoryLabel(cat)),
                             Toast.LENGTH_SHORT
                     ).show();
                     renderCurrentTab();
@@ -991,12 +1130,12 @@ public class MainActivity extends Activity {
     }
 
     // =========================================================================
-    // TAB 2: TAGEBUCH (MONATSKALENDER MIT KLICK-SCROLL + CHRONOLOGISCHE LISTE)
+    // TAB 2: DIARY (MONTHLY CALENDAR WITH CLICK-TO-SCROLL + CHRONOLOGICAL LIST)
     // =========================================================================
 
     private void renderDiaryScreen() {
         List<Models.DrinkEntry> allEntries = db.getAllDrinkEntries();
-        Models.AppSettings settings = prefs.loadSettings();
+        Models.AppSettings settings = loadLocalizedSettings();
         LocalDate today = LocalDate.now();
         int buddyCount = db.getBuddyContactCount();
 
@@ -1021,14 +1160,14 @@ public class MainActivity extends Activity {
 
         statsBox.addView(UiKit.label(
                 this,
-                "Alkoholfrei (letzte 30 Tage)",
+                getString(R.string.diary_dry_30_label),
                 14f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
         ));
         statsBox.addView(UiKit.label(
                 this,
-                stats.dryDaysLast30 + " von " + stats.trackedDaysLast30 + " Tagen",
+                getString(R.string.diary_dry_30_value, stats.dryDaysLast30, stats.trackedDaysLast30),
                 17.5f,
                 UiKit.color(this, R.color.ndb_primary),
                 true
@@ -1038,14 +1177,15 @@ public class MainActivity extends Activity {
 
         statsBox.addView(UiKit.label(
                 this,
-                "Letzte 7 Tage",
+                getString(R.string.diary_last_7_label),
                 14f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
         ));
+        String gramsStr = String.format(activeLocale(), "%.1f", stats.current7DaysAlcoholGrams);
         statsBox.addView(UiKit.label(
                 this,
-                String.format(GERMAN, "%.1f g Reinalkohol", stats.current7DaysAlcoholGrams),
+                getString(R.string.diary_pure_alcohol_value, gramsStr),
                 17.5f,
                 UiKit.color(this, R.color.ndb_text_primary),
                 true
@@ -1056,13 +1196,13 @@ public class MainActivity extends Activity {
             String deltaText;
             int deltaColor;
             if (delta < 0) {
-                deltaText = Math.abs(delta) + " % weniger als in der Vorwoche";
+                deltaText = getString(R.string.diary_delta_less, Math.abs(delta));
                 deltaColor = UiKit.color(this, R.color.ndb_primary);
             } else if (delta > 0) {
-                deltaText = delta + " % mehr als in der Vorwoche";
+                deltaText = getString(R.string.diary_delta_more, delta);
                 deltaColor = UiKit.color(this, R.color.ndb_accent);
             } else {
-                deltaText = "Genauso viel wie in der Vorwoche";
+                deltaText = getString(R.string.diary_delta_same);
                 deltaColor = UiKit.color(this, R.color.ndb_text_secondary);
             }
             statsBox.addView(UiKit.spacer(this, 3));
@@ -1119,7 +1259,7 @@ public class MainActivity extends Activity {
 
         TextView monthTitle = UiKit.label(
                 this,
-                displayedCalendarMonth.format(MONTH_YEAR_FMT),
+                formatMonthYear(displayedCalendarMonth),
                 18f,
                 UiKit.color(this, R.color.ndb_text_primary),
                 true
@@ -1147,10 +1287,11 @@ public class MainActivity extends Activity {
         card.addView(header);
         card.addView(UiKit.spacer(this, 10));
 
-        // Weekday row (Mo..So)
+        // Weekday row (Monday..Sunday, localized)
         LinearLayout weekdayRow = new LinearLayout(this);
         weekdayRow.setOrientation(LinearLayout.HORIZONTAL);
-        for (String wd : WEEKDAY_HEADERS) {
+        for (int i = 1; i <= 7; i++) {
+            String wd = formatShortWeekday(DayOfWeek.of(i));
             TextView tv = UiKit.label(this, wd, 13.5f, UiKit.color(this, R.color.ndb_text_secondary), true);
             tv.setGravity(Gravity.CENTER);
             tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -1243,19 +1384,19 @@ public class MainActivity extends Activity {
         legendRow.setOrientation(LinearLayout.HORIZONTAL);
         legendRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        legendRow.addView(buildLegendItem(UiKit.color(this, R.color.ndb_primary), 0, "Alkoholfrei"));
+        legendRow.addView(buildLegendItem(UiKit.color(this, R.color.ndb_primary), 0, getString(R.string.legend_alcohol_free)));
         legendRow.addView(UiKit.hSpacer(this, 16));
         legendRow.addView(buildLegendItem(
                 UiKit.color(this, R.color.ndb_accent_container),
                 UiKit.color(this, R.color.ndb_accent),
-                "Getrunken"
+                getString(R.string.legend_drank)
         ));
         card.addView(legendRow);
 
         card.addView(UiKit.spacer(this, 4));
         card.addView(UiKit.label(
                 this,
-                "Tag antippen, um direkt zu diesem Tag in der Tagesliste zu wechseln.",
+                getString(R.string.calendar_tap_hint),
                 13.5f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
@@ -1331,7 +1472,8 @@ public class MainActivity extends Activity {
         left.setOrientation(LinearLayout.VERTICAL);
         left.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        String dateTitle = (isToday ? "Heute · " : "") + summary.date.format(DIARY_DATE_FMT);
+        String formattedDate = formatDiaryDate(summary.date);
+        String dateTitle = isToday ? getString(R.string.diary_today_prefix, formattedDate) : formattedDate;
         left.addView(UiKit.label(
                 this,
                 dateTitle,
@@ -1343,16 +1485,16 @@ public class MainActivity extends Activity {
         if (free) {
             left.addView(UiKit.label(
                     this,
-                    "✓  Alkoholfreier Tag",
+                    getString(R.string.banner_day_free),
                     15f,
                     UiKit.color(this, R.color.ndb_primary),
                     true
             ));
         } else {
             List<String> parts = new ArrayList<>();
-            if (summary.beerMl > 0) parts.add("Bier " + summary.beerMl + " ml");
-            if (summary.wineMl > 0) parts.add("Wein " + summary.wineMl + " ml");
-            if (summary.spiritsMl > 0) parts.add("Spirituosen " + summary.spiritsMl + " ml");
+            if (summary.beerMl > 0) parts.add(categoryLabel(DrinkCategory.BEER) + " " + summary.beerMl + " ml");
+            if (summary.wineMl > 0) parts.add(categoryLabel(DrinkCategory.WINE) + " " + summary.wineMl + " ml");
+            if (summary.spiritsMl > 0) parts.add(categoryLabel(DrinkCategory.SPIRITS) + " " + summary.spiritsMl + " ml");
             left.addView(UiKit.label(
                     this,
                     String.join(" · ", parts),
@@ -1370,7 +1512,7 @@ public class MainActivity extends Activity {
             right.addView(UiKit.label(this, summary.totalMl + " ml", 16.5f, UiKit.color(this, R.color.ndb_accent), true));
             right.addView(UiKit.label(
                     this,
-                    String.format(GERMAN, "%.1f g", summary.totalPureAlcoholGrams) + (expanded ? "  ▲" : "  ▼"),
+                    String.format(activeLocale(), "%.1f g", summary.totalPureAlcoholGrams) + (expanded ? "  ▲" : "  ▼"),
                     14f,
                     UiKit.color(this, R.color.ndb_text_secondary),
                     false
@@ -1391,16 +1533,16 @@ public class MainActivity extends Activity {
                         .atZone(ZoneId.systemDefault())
                         .toLocalTime()
                         .format(TIME_FMT);
-                String line = timeStr + " · " + entry.category.getDisplayName() + " · "
+                String line = timeStr + " · " + categoryLabel(entry.category) + " · "
                         + entry.volumeMl + " ml ("
-                        + String.format(GERMAN, "%.1f g", entry.getPureAlcoholGrams()) + ")";
+                        + String.format(activeLocale(), "%.1f g", entry.getPureAlcoholGrams()) + ")";
                 TextView lineTv = UiKit.label(this, line, 15f, UiKit.color(this, R.color.ndb_text_primary), false);
                 lineTv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                 entryRow.addView(lineTv);
                 entryRow.addView(UiKit.hSpacer(this, 8));
 
                 TextView delBtn = UiKit.pillButton(
-                        this, "Löschen",
+                        this, getString(R.string.btn_delete),
                         UiKit.color(this, R.color.ndb_surface_variant),
                         UiKit.color(this, R.color.ndb_accent),
                         UiKit.color(this, R.color.ndb_outline), 1, 10, 40,
@@ -1418,76 +1560,91 @@ public class MainActivity extends Activity {
 
     private void confirmDeleteDrinkEntry(Models.DrinkEntry entry) {
         new AlertDialog.Builder(this)
-                .setTitle("Eintrag löschen?")
-                .setMessage(entry.volumeMl + " ml " + entry.category.getDisplayName() + " wirklich aus dem Tagebuch entfernen?")
-                .setPositiveButton("Löschen", (d, which) -> {
+                .setTitle(R.string.dialog_delete_entry_title)
+                .setMessage(getString(R.string.dialog_delete_entry_msg, entry.volumeMl, categoryLabel(entry.category)))
+                .setPositiveButton(R.string.btn_delete, (d, which) -> {
                     db.deleteDrinkEntry(entry.id);
-                    Toast.makeText(this, "Eintrag gelöscht.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_entry_deleted), Toast.LENGTH_SHORT).show();
                     renderCurrentTab();
                 })
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
     // =========================================================================
-    // TAB 3: OPTIONEN (5 KLARE, AUFGERÄUMTE KATEGORIEN IN LOGISCHER REIHENFOLGE)
+    // TAB 3: OPTIONS (5 CLEAN COLLAPSIBLE CATEGORIES)
     // =========================================================================
 
     private void renderOptionsScreen() {
         List<Models.Buddy> buddies = db.getAllBuddiesOrdered();
-        Models.AppSettings settings = prefs.loadSettings();
+        Models.AppSettings settings = loadLocalizedSettings();
 
-        // Kategorie 1: No-Drink Buddies & Hilfe-Nachricht
-        String buddySummary = buddies.isEmpty()
-                ? "Noch keine Buddies hinterlegt"
-                : buddies.size() + (buddies.size() == 1 ? " Buddy · Haupt-Buddy: " : " Buddies · #1 ") + buddies.get(0).name;
+        // Category 1: No-Drink Buddies & Help Message
+        String buddySummary;
+        if (buddies.isEmpty()) {
+            buddySummary = getString(R.string.opt_cat1_empty);
+        } else if (buddies.size() == 1) {
+            buddySummary = getString(R.string.opt_cat1_summary_one, buddies.get(0).name);
+        } else {
+            buddySummary = getString(R.string.opt_cat1_summary_multi, buddies.size(), buddies.get(0).name);
+        }
         contentContainer.addView(buildOptionCategorySection(
                 OptionCategory.BUDDIES,
-                "1. No-Drink Buddies & Hilfe",
+                getString(R.string.opt_cat1_title),
                 buddySummary,
                 () -> buildBuddiesAndMessageContent(buddies, settings)
         ));
         contentContainer.addView(UiKit.spacer(this, 12));
 
-        // Kategorie 2: Tagebuch & Getränke (Mengen-Buttons & Alkoholgehalt)
-        String drinksSummary = "Bier (" + settings.beerAmountsMl.size() + "), Wein ("
-                + settings.wineAmountsMl.size() + "), Spirituosen (" + settings.spiritsAmountsMl.size() + ")";
+        // Category 2: Drinks & Quick-Add Buttons
+        String drinksSummary = getString(
+                R.string.opt_cat2_summary,
+                categoryLabel(DrinkCategory.BEER), settings.beerAmountsMl.size(),
+                categoryLabel(DrinkCategory.WINE), settings.wineAmountsMl.size(),
+                categoryLabel(DrinkCategory.SPIRITS), settings.spiritsAmountsMl.size()
+        );
         contentContainer.addView(buildOptionCategorySection(
                 OptionCategory.DRINKS,
-                "2. Getränke & Mengen-Buttons",
+                getString(R.string.opt_cat2_title),
                 drinksSummary,
                 () -> buildDrinksAndAmountsContent(settings)
         ));
         contentContainer.addView(UiKit.spacer(this, 12));
 
-        // Kategorie 3: Erinnerungen
+        // Category 3: Reminders
         String reminderSummary = settings.reminderEnabled
-                ? String.format(GERMAN, "Aktiv · Täglich um %02d:%02d Uhr", settings.reminderHour, settings.reminderMinute)
-                : "Ausgeschaltet";
+                ? getString(R.string.opt_cat3_active, formatClockTime(settings.reminderHour, settings.reminderMinute))
+                : getString(R.string.opt_cat3_off);
         contentContainer.addView(buildOptionCategorySection(
                 OptionCategory.REMINDER,
-                "3. Erinnerungen",
+                getString(R.string.opt_cat3_title),
                 reminderSummary,
                 () -> buildDailyReminderContent(settings)
         ));
         contentContainer.addView(UiKit.spacer(this, 12));
 
-        // Kategorie 4: Datensicherung (CSV Export & Import)
+        // Category 4: Data Backup (CSV)
         contentContainer.addView(buildOptionCategorySection(
                 OptionCategory.BACKUP,
-                "4. Datensicherung (CSV)",
-                "Tagebuch exportieren oder importieren",
+                getString(R.string.opt_cat4_title),
+                getString(R.string.opt_cat4_summary),
                 this::buildCsvBackupContent
         ));
         contentContainer.addView(UiKit.spacer(this, 12));
 
-        // Kategorie 5: Darstellung & Berechtigungen
+        // Category 5: Display, Language & Permissions
         int fontPercent = Math.round(getResources().getConfiguration().fontScale * 100f);
         boolean callOk = BuddyTelephonyHelper.hasCallPermission(this);
-        String sysSummary = "Schrift " + fontPercent + " % · Telefon " + (callOk ? "aktiv" : "fehlt");
+        String langLabel = LocaleHelper.displayLabel(this, LocaleHelper.getSavedLanguage(this));
+        String sysSummary = getString(
+                R.string.opt_cat5_summary,
+                langLabel,
+                fontPercent,
+                getString(callOk ? R.string.status_active_short : R.string.status_missing_short)
+        );
         contentContainer.addView(buildOptionCategorySection(
                 OptionCategory.SYSTEM,
-                "5. Darstellung & Berechtigungen",
+                getString(R.string.opt_cat5_title),
                 sysSummary,
                 this::buildSystemAndPermissionsContent
         ));
@@ -1548,7 +1705,7 @@ public class MainActivity extends Activity {
         return card;
     }
 
-    // --- Kategorie 1 Inhalt: Buddies + Hilfe-Nachricht ---
+    // --- Category 1 Content: Buddies + Help Message ---
 
     private View buildBuddiesAndMessageContent(List<Models.Buddy> buddies, Models.AppSettings settings) {
         LinearLayout col = new LinearLayout(this);
@@ -1556,7 +1713,7 @@ public class MainActivity extends Activity {
 
         col.addView(UiKit.label(
                 this,
-                "Beim Tippen auf den Buddy-Knopf wird immer #1 zuerst angerufen. Mit ↑ und ↓ kannst du die Reihenfolge einfach tauschen.",
+                getString(R.string.buddies_order_hint),
                 14.5f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
@@ -1566,7 +1723,7 @@ public class MainActivity extends Activity {
         LinearLayout addRow = new LinearLayout(this);
         addRow.setOrientation(LinearLayout.HORIZONTAL);
         TextView addManualBtn = UiKit.pillButton(
-                this, "+ Selbst eingeben",
+                this, getString(R.string.btn_add_manual),
                 UiKit.color(this, R.color.ndb_primary),
                 UiKit.color(this, R.color.ndb_on_primary),
                 0, 0, 14, 50,
@@ -1577,7 +1734,7 @@ public class MainActivity extends Activity {
         addRow.addView(UiKit.hSpacer(this, 10));
 
         TextView addContactBtn = UiKit.pillButton(
-                this, "Aus Kontakten",
+                this, getString(R.string.btn_from_contacts),
                 UiKit.color(this, R.color.ndb_primary_container),
                 UiKit.color(this, R.color.ndb_on_primary_container),
                 UiKit.color(this, R.color.ndb_primary), 1, 14, 50,
@@ -1594,7 +1751,7 @@ public class MainActivity extends Activity {
         if (buddies.isEmpty()) {
             TextView empty = UiKit.label(
                     this,
-                    "Noch keine Buddies hinterlegt. Füge eine Vertrauensperson hinzu, um den Anruf-Knopf zu nutzen.",
+                    getString(R.string.buddies_empty_box),
                     14.5f,
                     UiKit.color(this, R.color.ndb_text_secondary),
                     false
@@ -1613,11 +1770,11 @@ public class MainActivity extends Activity {
         col.addView(UiKit.spacer(this, 4));
 
         // Help message sub-section
-        col.addView(UiKit.label(this, "Vorlage für Hilfe-Nachricht", 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
+        col.addView(UiKit.label(this, getString(R.string.help_msg_title), 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
         col.addView(UiKit.spacer(this, 4));
         col.addView(UiKit.label(
                 this,
-                "Wird beim Senden per SMS oder beim Teilen mit einer anderen App vorgeschlagen.",
+                getString(R.string.help_msg_desc),
                 14f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
@@ -1642,13 +1799,13 @@ public class MainActivity extends Activity {
         smsActions.setGravity(Gravity.END);
 
         TextView resetSmsBtn = UiKit.pillButton(
-                this, "Standardtext",
+                this, getString(R.string.btn_default_text),
                 UiKit.color(this, R.color.ndb_surface_variant),
                 UiKit.color(this, R.color.ndb_text_primary),
                 UiKit.color(this, R.color.ndb_outline), 1, 12, 46,
                 v -> {
                     prefs.resetSmsTemplate();
-                    Toast.makeText(this, "Standardtext wiederhergestellt.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_default_text_restored), Toast.LENGTH_SHORT).show();
                     renderCurrentTab();
                 }
         );
@@ -1656,13 +1813,13 @@ public class MainActivity extends Activity {
         smsActions.addView(UiKit.hSpacer(this, 10));
 
         TextView saveSmsBtn = UiKit.pillButton(
-                this, "Speichern",
+                this, getString(R.string.btn_save),
                 UiKit.color(this, R.color.ndb_primary),
                 UiKit.color(this, R.color.ndb_on_primary),
                 0, 0, 12, 46,
                 v -> {
                     prefs.updateSmsTemplate(smsInput.getText().toString());
-                    Toast.makeText(this, "Nachricht gespeichert.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_msg_saved), Toast.LENGTH_SHORT).show();
                     renderCurrentTab();
                 }
         );
@@ -1672,17 +1829,17 @@ public class MainActivity extends Activity {
         return col;
     }
 
-    // --- Kategorie 2 Inhalt: Mengen-Buttons je Alkoholart + Alkoholgehalt ---
+    // --- Category 2 Content: Quick-Add Buttons per Drink + ABV % ---
 
     private View buildDrinksAndAmountsContent(Models.AppSettings settings) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
 
-        col.addView(UiKit.label(this, "Mengen-Buttons je Alkoholart", 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
+        col.addView(UiKit.label(this, getString(R.string.amounts_section_title), 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
         col.addView(UiKit.spacer(this, 4));
         col.addView(UiKit.label(
                 this,
-                "Tippe auf eine Menge zum Ändern, auf ✕ zum Entfernen oder füge weitere Mengen-Buttons hinzu (1 bis 8 je Getränk).",
+                getString(R.string.amounts_section_desc),
                 14f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
@@ -1699,11 +1856,11 @@ public class MainActivity extends Activity {
         col.addView(UiKit.spacer(this, 4));
 
         // Standard ABV %
-        col.addView(UiKit.label(this, "Standard-Alkoholgehalt (% Vol.)", 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
+        col.addView(UiKit.label(this, getString(R.string.abv_section_title), 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
         col.addView(UiKit.spacer(this, 4));
         col.addView(UiKit.label(
                 this,
-                "Für die Schätzung des Reinalkohols in Gramm im Tagebuch.",
+                getString(R.string.abv_section_desc),
                 14f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
@@ -1712,18 +1869,18 @@ public class MainActivity extends Activity {
 
         LinearLayout abvRow = new LinearLayout(this);
         abvRow.setOrientation(LinearLayout.HORIZONTAL);
-        EditText beerField = buildAbvInput("Bier %", settings.beerAbv, abvRow);
+        EditText beerField = buildAbvInput(getString(R.string.abv_label_fmt, categoryLabel(DrinkCategory.BEER)), settings.beerAbv, abvRow);
         abvRow.addView(UiKit.hSpacer(this, 10));
-        EditText wineField = buildAbvInput("Wein %", settings.wineAbv, abvRow);
+        EditText wineField = buildAbvInput(getString(R.string.abv_label_fmt, categoryLabel(DrinkCategory.WINE)), settings.wineAbv, abvRow);
         abvRow.addView(UiKit.hSpacer(this, 10));
-        EditText spiritsField = buildAbvInput("Spirituosen %", settings.spiritsAbv, abvRow);
+        EditText spiritsField = buildAbvInput(getString(R.string.abv_label_fmt, categoryLabel(DrinkCategory.SPIRITS)), settings.spiritsAbv, abvRow);
         col.addView(abvRow);
         col.addView(UiKit.spacer(this, 12));
 
         LinearLayout abvBtnRow = new LinearLayout(this);
         abvBtnRow.setGravity(Gravity.END);
         TextView saveAbvBtn = UiKit.pillButton(
-                this, "Alkoholwerte speichern",
+                this, getString(R.string.btn_save_abv),
                 UiKit.color(this, R.color.ndb_primary),
                 UiKit.color(this, R.color.ndb_on_primary),
                 0, 0, 12, 46,
@@ -1731,7 +1888,7 @@ public class MainActivity extends Activity {
                     parseAndSaveAbv(DrinkCategory.BEER, beerField.getText().toString());
                     parseAndSaveAbv(DrinkCategory.WINE, wineField.getText().toString());
                     parseAndSaveAbv(DrinkCategory.SPIRITS, spiritsField.getText().toString());
-                    Toast.makeText(this, "Alkoholwerte gespeichert.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_abv_saved), Toast.LENGTH_SHORT).show();
                     renderCurrentTab();
                 }
         );
@@ -1752,9 +1909,13 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
+        String catLabel = categoryLabel(cat);
+        String headerTitle = currentAmounts.size() == 1
+                ? getString(R.string.cat_buttons_header_one, catLabel)
+                : getString(R.string.cat_buttons_header_other, catLabel, currentAmounts.size());
         TextView catTitle = UiKit.label(
                 this,
-                cat.getDisplayName() + " (" + currentAmounts.size() + " Buttons)",
+                headerTitle,
                 16f,
                 UiKit.color(this, R.color.ndb_text_primary),
                 true
@@ -1763,13 +1924,13 @@ public class MainActivity extends Activity {
         header.addView(catTitle);
 
         TextView resetBtn = UiKit.pillButton(
-                this, "Standard",
+                this, getString(R.string.btn_reset_default),
                 UiKit.color(this, R.color.ndb_surface_variant),
                 UiKit.color(this, R.color.ndb_text_secondary),
                 UiKit.color(this, R.color.ndb_outline), 1, 10, 38,
                 v -> {
                     prefs.resetQuickAmounts(cat);
-                    Toast.makeText(this, cat.getDisplayName() + ": Standardmengen wiederhergestellt.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_amounts_reset, catLabel), Toast.LENGTH_SHORT).show();
                     renderCurrentTab();
                 }
         );
@@ -1795,7 +1956,7 @@ public class MainActivity extends Activity {
             box.addView(UiKit.spacer(this, 10));
             box.addView(UiKit.pillButton(
                     this,
-                    "+ Menge für " + cat.getDisplayName() + " hinzufügen",
+                    getString(R.string.btn_add_amount, catLabel),
                     UiKit.color(this, R.color.ndb_primary_container),
                     UiKit.color(this, R.color.ndb_on_primary_container),
                     UiKit.color(this, R.color.ndb_primary), 1, 12, 44,
@@ -1840,7 +2001,7 @@ public class MainActivity extends Activity {
                 List<Integer> updated = new ArrayList<>(allAmounts);
                 updated.remove(index);
                 prefs.updateQuickAmounts(cat, updated);
-                Toast.makeText(this, "+" + ml + " ml entfernt.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.toast_amount_removed, ml), Toast.LENGTH_SHORT).show();
                 renderCurrentTab();
             });
             pill.addView(removeBtn);
@@ -1851,13 +2012,14 @@ public class MainActivity extends Activity {
 
     private void showAmountDialog(DrinkCategory cat, List<Integer> currentAmounts, int editIndex) {
         boolean isAdd = (editIndex < 0);
+        String catLabel = categoryLabel(cat);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = UiKit.dp(this, 20);
         box.setPadding(pad, UiKit.dp(this, 14), pad, UiKit.dp(this, 4));
 
         EditText mlInput = new EditText(this);
-        mlInput.setHint("Menge in ml (z. B. 20, 100, 330)");
+        mlInput.setHint(R.string.dialog_amount_hint);
         mlInput.setInputType(InputType.TYPE_CLASS_NUMBER);
         mlInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
         mlInput.setSingleLine(true);
@@ -1868,45 +2030,45 @@ public class MainActivity extends Activity {
         box.addView(mlInput);
 
         new AlertDialog.Builder(this)
-                .setTitle(isAdd ? "Neue Menge für " + cat.getDisplayName() : "Menge für " + cat.getDisplayName() + " ändern")
+                .setTitle(getString(isAdd ? R.string.dialog_amount_title_add : R.string.dialog_amount_title_edit, catLabel))
                 .setView(box)
-                .setPositiveButton("Speichern", (d, which) -> {
+                .setPositiveButton(R.string.btn_save, (d, which) -> {
                     String raw = mlInput.getText().toString().trim();
                     int val;
                     try {
                         val = Integer.parseInt(raw);
                     } catch (NumberFormatException e) {
-                        Toast.makeText(this, "Bitte eine gültige Zahl eingeben.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.toast_invalid_number), Toast.LENGTH_SHORT).show();
                         return;
                     }
                     if (val < QuickAmountHelper.MIN_AMOUNT_ML || val > QuickAmountHelper.MAX_AMOUNT_ML) {
-                        Toast.makeText(this, "Bitte eine Menge zwischen 1 und 5000 ml wählen.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.toast_amount_range), Toast.LENGTH_SHORT).show();
                         return;
                     }
                     List<Integer> updated = new ArrayList<>(currentAmounts);
                     if (isAdd) {
                         if (updated.contains(val)) {
-                            Toast.makeText(this, "+" + val + " ml gibt es bereits.", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, getString(R.string.toast_amount_exists, val), Toast.LENGTH_SHORT).show();
                             return;
                         }
                         updated.add(val);
                     } else {
                         if (updated.contains(val) && updated.get(editIndex) != val) {
-                            Toast.makeText(this, "+" + val + " ml gibt es bereits.", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, getString(R.string.toast_amount_exists, val), Toast.LENGTH_SHORT).show();
                             return;
                         }
                         updated.set(editIndex, val);
                     }
                     Collections.sort(updated);
                     prefs.updateQuickAmounts(cat, updated);
-                    Toast.makeText(this, cat.getDisplayName() + "-Buttons aktualisiert.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_amounts_updated, catLabel), Toast.LENGTH_SHORT).show();
                     renderCurrentTab();
                 })
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
-    // --- Kategorie 3 Inhalt: Tages-Erinnerung ---
+    // --- Category 3 Content: Daily Reminder ---
 
     private View buildDailyReminderContent(Models.AppSettings settings) {
         LinearLayout col = new LinearLayout(this);
@@ -1918,7 +2080,7 @@ public class MainActivity extends Activity {
 
         TextView desc = UiKit.label(
                 this,
-                "Erinnert dich einmal täglich freundlich an dein Tagebuch.",
+                getString(R.string.reminder_desc),
                 14.5f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
@@ -1936,7 +2098,7 @@ public class MainActivity extends Activity {
                     ReminderScheduler.scheduleDailyReminder(this, settings.reminderHour, settings.reminderMinute);
                     Toast.makeText(
                             this,
-                            String.format(GERMAN, "Tages-Erinnerung um %02d:%02d Uhr aktiviert.", settings.reminderHour, settings.reminderMinute),
+                            getString(R.string.toast_reminder_enabled, formatClockTime(settings.reminderHour, settings.reminderMinute)),
                             Toast.LENGTH_SHORT
                     ).show();
                     renderCurrentTab();
@@ -1947,7 +2109,7 @@ public class MainActivity extends Activity {
             } else {
                 prefs.updateReminder(false, settings.reminderHour, settings.reminderMinute);
                 ReminderScheduler.cancelDailyReminder(this);
-                Toast.makeText(this, "Tages-Erinnerung deaktiviert.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.toast_reminder_disabled), Toast.LENGTH_SHORT).show();
                 renderCurrentTab();
             }
         });
@@ -1961,14 +2123,14 @@ public class MainActivity extends Activity {
             timeRow.setOrientation(LinearLayout.HORIZONTAL);
             timeRow.setGravity(Gravity.CENTER_VERTICAL);
 
-            String timeLabel = String.format(GERMAN, "Uhrzeit: %02d:%02d Uhr", settings.reminderHour, settings.reminderMinute);
+            String timeLabel = getString(R.string.reminder_time_label, formatClockTime(settings.reminderHour, settings.reminderMinute));
             TextView timeTv = UiKit.label(this, timeLabel, 16.5f, UiKit.color(this, R.color.ndb_text_primary), true);
             timeTv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             timeRow.addView(timeTv);
             timeRow.addView(UiKit.hSpacer(this, 8));
 
             TextView changeTimeBtn = UiKit.pillButton(
-                    this, "Zeit ändern",
+                    this, getString(R.string.btn_change_time),
                     UiKit.color(this, R.color.ndb_primary_container),
                     UiKit.color(this, R.color.ndb_on_primary_container),
                     UiKit.color(this, R.color.ndb_primary), 1, 12, 46,
@@ -1979,14 +2141,14 @@ public class MainActivity extends Activity {
 
             col.addView(UiKit.spacer(this, 10));
             col.addView(UiKit.pillButton(
-                    this, "Test-Benachrichtigung senden",
+                    this, getString(R.string.btn_test_notification),
                     UiKit.color(this, R.color.ndb_surface_variant),
                     UiKit.color(this, R.color.ndb_text_primary),
                     UiKit.color(this, R.color.ndb_outline), 1, 12, 46,
                     v -> {
                         if (ReminderScheduler.hasNotificationPermission(this)) {
                             ReminderScheduler.showReminderNotification(this);
-                            Toast.makeText(this, "Test-Benachrichtigung gesendet.", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, getString(R.string.toast_test_notification_sent), Toast.LENGTH_SHORT).show();
                         } else {
                             pendingEnableReminder = true;
                             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATION_PERMISSION);
@@ -2006,7 +2168,7 @@ public class MainActivity extends Activity {
                     ReminderScheduler.scheduleDailyReminder(this, hourOfDay, minute);
                     Toast.makeText(
                             this,
-                            String.format(GERMAN, "Erinnerung auf %02d:%02d Uhr gestellt.", hourOfDay, minute),
+                            getString(R.string.toast_reminder_updated, formatClockTime(hourOfDay, minute)),
                             Toast.LENGTH_SHORT
                     ).show();
                     renderCurrentTab();
@@ -2017,7 +2179,7 @@ public class MainActivity extends Activity {
         ).show();
     }
 
-    // --- Kategorie 4 Inhalt: Datensicherung (CSV Export & Import) ---
+    // --- Category 4 Content: Data Backup (CSV Export & Import) ---
 
     private View buildCsvBackupContent() {
         LinearLayout col = new LinearLayout(this);
@@ -2025,7 +2187,7 @@ public class MainActivity extends Activity {
 
         col.addView(UiKit.label(
                 this,
-                "Sichere dein gesamtes Tagebuch als CSV-Datei (für Excel / Sicherung) oder importiere eine zuvor exportierte CSV-Datei. Bereits vorhandene Einträge werden beim Import nicht doppelt angelegt.",
+                getString(R.string.csv_desc),
                 14.5f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
@@ -2033,7 +2195,7 @@ public class MainActivity extends Activity {
         col.addView(UiKit.spacer(this, 14));
 
         col.addView(UiKit.pillButton(
-                this, "Tagebuch als CSV speichern (Export)",
+                this, getString(R.string.btn_csv_export),
                 UiKit.color(this, R.color.ndb_primary),
                 UiKit.color(this, R.color.ndb_on_primary),
                 0, 0, 14, 54,
@@ -2042,7 +2204,7 @@ public class MainActivity extends Activity {
         col.addView(UiKit.spacer(this, 10));
 
         col.addView(UiKit.pillButton(
-                this, "Tagebuch aus CSV importieren",
+                this, getString(R.string.btn_csv_import),
                 UiKit.color(this, R.color.ndb_surface_variant),
                 UiKit.color(this, R.color.ndb_primary),
                 UiKit.color(this, R.color.ndb_primary), 2, 14, 54,
@@ -2052,27 +2214,59 @@ public class MainActivity extends Activity {
         return col;
     }
 
-    // --- Kategorie 5 Inhalt: Darstellung & Berechtigungen ---
+    // --- Category 5 Content: Language, Display & Permissions ---
 
     private View buildSystemAndPermissionsContent() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
 
-        float fontScale = getResources().getConfiguration().fontScale;
-        int scalePercent = Math.round(fontScale * 100f);
-
-        col.addView(UiKit.label(this, "Schriftgröße & Lesbarkeit", 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
+        // App Language selector (2x2 senior-friendly grid: System / English / Deutsch / Français)
+        String currentLang = LocaleHelper.getSavedLanguage(this);
+        col.addView(UiKit.label(this, getString(R.string.lang_section_title), 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
         col.addView(UiKit.spacer(this, 4));
         col.addView(UiKit.label(
                 this,
-                "Die App nutzt automatisch deine Android-System-Schriftgröße (aktuell: " + scalePercent + " %).",
+                getString(R.string.lang_section_desc),
+                14.5f,
+                UiKit.color(this, R.color.ndb_text_secondary),
+                false
+        ));
+        col.addView(UiKit.spacer(this, 10));
+
+        String[] langCodes = new String[]{
+                LocaleHelper.LANG_SYSTEM,
+                LocaleHelper.LANG_EN,
+                LocaleHelper.LANG_DE,
+                LocaleHelper.LANG_FR
+        };
+        for (int i = 0; i < langCodes.length; i += 2) {
+            if (i > 0) col.addView(UiKit.spacer(this, 8));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.addView(buildLanguageOptionBtn(langCodes[i], currentLang));
+            row.addView(UiKit.hSpacer(this, 8));
+            row.addView(buildLanguageOptionBtn(langCodes[i + 1], currentLang));
+            col.addView(row);
+        }
+
+        col.addView(UiKit.divider(this));
+        col.addView(UiKit.spacer(this, 4));
+
+        float fontScale = getResources().getConfiguration().fontScale;
+        int scalePercent = Math.round(fontScale * 100f);
+
+        col.addView(UiKit.label(this, getString(R.string.font_section_title), 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
+        col.addView(UiKit.spacer(this, 4));
+        col.addView(UiKit.label(
+                this,
+                getString(R.string.font_section_desc, scalePercent),
                 14.5f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
         ));
         col.addView(UiKit.spacer(this, 10));
         col.addView(UiKit.pillButton(
-                this, "Android-Schriftgröße anpassen",
+                this, getString(R.string.btn_open_display_settings),
                 UiKit.color(this, R.color.ndb_surface_variant),
                 UiKit.color(this, R.color.ndb_primary),
                 UiKit.color(this, R.color.ndb_primary), 1, 14, 48,
@@ -2080,7 +2274,7 @@ public class MainActivity extends Activity {
                     try {
                         startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS));
                     } catch (Exception e) {
-                        Toast.makeText(this, "Display-Einstellungen konnten nicht geöffnet werden.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.toast_display_settings_error), Toast.LENGTH_SHORT).show();
                     }
                 }
         ));
@@ -2090,20 +2284,24 @@ public class MainActivity extends Activity {
 
         boolean callOk = BuddyTelephonyHelper.hasCallPermission(this);
         boolean smsOk = BuddyTelephonyHelper.hasSmsPermission(this);
-        col.addView(UiKit.label(this, "Berechtigungen & SMS-Hinweis", 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
+        col.addView(UiKit.label(this, getString(R.string.perm_section_title), 16.5f, UiKit.color(this, R.color.ndb_text_primary), true));
         col.addView(UiKit.spacer(this, 10));
-        col.addView(buildPermissionRow("Direkte Telefonanrufe", callOk ? "✓ Aktiv" : "Fehlt", callOk));
+        col.addView(buildPermissionRow(
+                getString(R.string.perm_direct_calls),
+                getString(callOk ? R.string.perm_status_active : R.string.perm_status_missing),
+                callOk
+        ));
         col.addView(UiKit.divider(this));
         col.addView(buildPermissionRow(
-                "SMS-Versand",
-                smsOk ? "✓ Direktversand aktiv" : "✓ Über SMS-App",
+                getString(R.string.perm_sms_sending),
+                getString(smsOk ? R.string.perm_sms_direct : R.string.perm_sms_app),
                 true
         ));
 
         if (!callOk) {
             col.addView(UiKit.spacer(this, 12));
             col.addView(UiKit.pillButton(
-                    this, "Telefon-Berechtigung erteilen",
+                    this, getString(R.string.btn_grant_phone_perm),
                     UiKit.color(this, R.color.ndb_primary),
                     UiKit.color(this, R.color.ndb_on_primary),
                     0, 0, 14, 50,
@@ -2115,14 +2313,14 @@ public class MainActivity extends Activity {
             col.addView(UiKit.spacer(this, 12));
             col.addView(UiKit.label(
                     this,
-                    "Hinweis zu SMS: Android schützt private Apps vor stillem SMS-Versand. Deshalb öffnet No-Drink Buddy einfach deine gewohnte SMS-App mit allen Empfängern & Text vorbefüllt – oder teilt den Text mit einer anderen beliebigen App.\n\nOptional für Direktversand ohne SMS-App: App-Info öffnen → oben rechts ⋮ → „Eingeschränkte Einstellungen zulassen“ → Berechtigungen → SMS erlauben.",
+                    getString(R.string.sms_android13_hint),
                     14f,
                     UiKit.color(this, R.color.ndb_text_secondary),
                     false
             ));
             col.addView(UiKit.spacer(this, 10));
             col.addView(UiKit.pillButton(
-                    this, "App-Info in Android öffnen",
+                    this, getString(R.string.btn_open_app_info),
                     UiKit.color(this, R.color.ndb_surface_variant),
                     UiKit.color(this, R.color.ndb_primary),
                     UiKit.color(this, R.color.ndb_primary), 1, 14, 48,
@@ -2131,6 +2329,29 @@ public class MainActivity extends Activity {
         }
 
         return col;
+    }
+
+    private TextView buildLanguageOptionBtn(String langCode, String currentLang) {
+        boolean selected = langCode.equals(currentLang);
+        String label = LocaleHelper.displayLabel(this, langCode);
+        TextView btn = UiKit.pillButton(
+                this,
+                selected ? "✓ " + label : label,
+                selected ? UiKit.color(this, R.color.ndb_primary) : UiKit.color(this, R.color.ndb_surface_variant),
+                selected ? UiKit.color(this, R.color.ndb_on_primary) : UiKit.color(this, R.color.ndb_text_primary),
+                selected ? UiKit.color(this, R.color.ndb_primary) : UiKit.color(this, R.color.ndb_outline),
+                1, 12, 46,
+                v -> {
+                    if (!selected) {
+                        LocaleHelper.saveLanguage(this, langCode);
+                        expandedOptionCategories.add(OptionCategory.SYSTEM);
+                        currentTab = Tab.OPTIONS;
+                        recreate();
+                    }
+                }
+        );
+        btn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        return btn;
     }
 
     private View buildBuddyRow(List<Models.Buddy> buddies, int index) {
@@ -2153,7 +2374,7 @@ public class MainActivity extends Activity {
 
         TextView rankBadge = UiKit.label(
                 this,
-                isPrimary ? "#1 Haupt-Buddy" : "#" + (index + 1),
+                isPrimary ? getString(R.string.buddy_rank_primary) : "#" + (index + 1),
                 13f,
                 isPrimary ? UiKit.color(this, R.color.ndb_on_buddy_container) : UiKit.color(this, R.color.ndb_text_secondary),
                 true
@@ -2198,7 +2419,7 @@ public class MainActivity extends Activity {
         actions.addView(UiKit.hSpacer(this, 8));
 
         TextView editBtn = UiKit.pillButton(
-                this, "Ändern",
+                this, getString(R.string.btn_edit),
                 UiKit.color(this, R.color.ndb_surface),
                 UiKit.color(this, R.color.ndb_text_primary),
                 UiKit.color(this, R.color.ndb_outline), 1, 10, 44,
@@ -2210,7 +2431,7 @@ public class MainActivity extends Activity {
         actions.addView(UiKit.hSpacer(this, 8));
 
         TextView delBtn = UiKit.pillButton(
-                this, "Löschen",
+                this, getString(R.string.btn_delete),
                 UiKit.color(this, R.color.ndb_surface),
                 UiKit.color(this, R.color.ndb_accent),
                 UiKit.color(this, R.color.ndb_outline), 1, 10, 44,
@@ -2226,14 +2447,14 @@ public class MainActivity extends Activity {
 
     private void confirmDeleteBuddy(Models.Buddy buddy) {
         new AlertDialog.Builder(this)
-                .setTitle("Buddy entfernen?")
-                .setMessage(buddy.name + " (" + buddy.phoneNumber + ") wirklich aus deiner Buddy-Liste entfernen?")
-                .setPositiveButton("Entfernen", (d, which) -> {
+                .setTitle(R.string.dialog_delete_buddy_title)
+                .setMessage(getString(R.string.dialog_delete_buddy_msg, buddy.name, buddy.phoneNumber))
+                .setPositiveButton(R.string.btn_remove, (d, which) -> {
                     db.deleteBuddy(buddy.id);
-                    Toast.makeText(this, buddy.name + " entfernt.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_buddy_removed, buddy.name), Toast.LENGTH_SHORT).show();
                     renderCurrentTab();
                 })
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -2308,7 +2529,7 @@ public class MainActivity extends Activity {
         box.setPadding(pad, UiKit.dp(this, 14), pad, UiKit.dp(this, 4));
 
         EditText nameInput = new EditText(this);
-        nameInput.setHint("Name (z. B. Anna)");
+        nameInput.setHint(R.string.hint_buddy_name);
         nameInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
         nameInput.setSingleLine(true);
         if (existing != null) nameInput.setText(existing.name);
@@ -2317,7 +2538,7 @@ public class MainActivity extends Activity {
         box.addView(UiKit.spacer(this, 12));
 
         EditText phoneInput = new EditText(this);
-        phoneInput.setHint("Telefonnummer (z. B. +49 170 ...)");
+        phoneInput.setHint(R.string.hint_buddy_phone);
         phoneInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
         phoneInput.setInputType(InputType.TYPE_CLASS_PHONE);
         phoneInput.setSingleLine(true);
@@ -2325,25 +2546,25 @@ public class MainActivity extends Activity {
         box.addView(phoneInput);
 
         new AlertDialog.Builder(this)
-                .setTitle(existing == null ? "Buddy hinzufügen" : "Buddy bearbeiten")
+                .setTitle(existing == null ? R.string.dialog_buddy_add_title : R.string.dialog_buddy_edit_title)
                 .setView(box)
-                .setPositiveButton("Speichern", (d, which) -> {
+                .setPositiveButton(R.string.btn_save, (d, which) -> {
                     String name = nameInput.getText().toString().trim();
                     String phone = phoneInput.getText().toString().trim();
                     if (name.isEmpty() || phone.isEmpty()) {
-                        Toast.makeText(this, "Bitte Name und Nummer eingeben.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.toast_buddy_missing_fields), Toast.LENGTH_SHORT).show();
                         return;
                     }
                     if (existing == null) {
                         db.insertBuddy(name, phone);
-                        Toast.makeText(this, name + " hinzugefügt.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.toast_buddy_added, name), Toast.LENGTH_SHORT).show();
                     } else {
                         db.updateBuddy(existing.id, name, phone);
-                        Toast.makeText(this, name + " aktualisiert.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.toast_buddy_updated, name), Toast.LENGTH_SHORT).show();
                     }
                     renderCurrentTab();
                 })
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -2363,7 +2584,7 @@ public class MainActivity extends Activity {
 
         box.addView(UiKit.label(
                 this,
-                "Buddies (" + buddies.size() + "): " + names,
+                getString(R.string.dialog_send_msg_recipients, buddies.size(), names.toString()),
                 15f,
                 UiKit.color(this, R.color.ndb_text_primary),
                 true
@@ -2379,15 +2600,15 @@ public class MainActivity extends Activity {
         box.addView(UiKit.spacer(this, 14));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Nachricht senden")
+                .setTitle(R.string.dialog_send_msg_title)
                 .setView(box)
-                .setNegativeButton("Abbrechen", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .create();
 
         // Large, crystal-clear stacked buttons inside the dialog (deep-blue Buddy palette)
         TextView smsActionBtn = UiKit.pillButton(
                 this,
-                directSms ? "Direkt per SMS senden" : "In SMS-App öffnen",
+                getString(directSms ? R.string.btn_send_sms_direct : R.string.btn_open_sms_app),
                 UiKit.color(this, R.color.ndb_buddy),
                 UiKit.color(this, R.color.ndb_on_buddy),
                 0, 0, 14, 52,
@@ -2405,7 +2626,7 @@ public class MainActivity extends Activity {
             box.addView(UiKit.spacer(this, 4));
             box.addView(UiKit.label(
                     this,
-                    "Öffnet die SMS-App mit Empfängern & Text vorbefüllt.",
+                    getString(R.string.hint_open_sms_app),
                     13f,
                     UiKit.color(this, R.color.ndb_text_secondary),
                     false
@@ -2416,7 +2637,7 @@ public class MainActivity extends Activity {
 
         TextView shareOtherAppBtn = UiKit.pillButton(
                 this,
-                "Text mit anderer App teilen",
+                getString(R.string.btn_share_other_app),
                 UiKit.color(this, R.color.ndb_buddy_container),
                 UiKit.color(this, R.color.ndb_on_buddy_container),
                 UiKit.color(this, R.color.ndb_buddy), 1, 14, 52,
@@ -2432,7 +2653,7 @@ public class MainActivity extends Activity {
                                     LocalDate.now().toString(),
                                     System.currentTimeMillis(),
                                     "SHARE_APP",
-                                    "Mit anderer App geteilt"
+                                    getString(R.string.log_shared_other_app)
                             );
                             renderCurrentTab();
                         }
@@ -2443,7 +2664,7 @@ public class MainActivity extends Activity {
         box.addView(UiKit.spacer(this, 4));
         box.addView(UiKit.label(
                 this,
-                "Wähle eine beliebige installierte App (z. B. Messenger, E-Mail).",
+                getString(R.string.hint_share_other_app),
                 13f,
                 UiKit.color(this, R.color.ndb_text_secondary),
                 false
@@ -2479,7 +2700,7 @@ public class MainActivity extends Activity {
         if (!direct) {
             Toast.makeText(
                     this,
-                    "Wählfeld für " + buddy.name + " geöffnet (für Sofort-Anruf Berechtigung erteilen).",
+                    getString(R.string.toast_dialer_opened, buddy.name),
                     Toast.LENGTH_LONG
             ).show();
         }
@@ -2505,7 +2726,7 @@ public class MainActivity extends Activity {
 
     private String buildCurrentDiaryCsv() {
         List<Models.DrinkEntry> allEntries = db.getAllDrinkEntries();
-        Models.AppSettings settings = prefs.loadSettings();
+        Models.AppSettings settings = loadLocalizedSettings();
         return CsvExporter.buildDiaryCsv(
                 allEntries,
                 settings.firstTrackingDate,
@@ -2518,7 +2739,7 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("text/csv");
-        intent.putExtra(Intent.EXTRA_TITLE, "no-drink-buddy-tagebuch-" + LocalDate.now() + ".csv");
+        intent.putExtra(Intent.EXTRA_TITLE, "no-drink-buddy-diary-" + LocalDate.now() + ".csv");
         startActivityForResult(intent, REQ_SAVE_CSV);
     }
 
@@ -2538,7 +2759,7 @@ public class MainActivity extends Activity {
     private void importCsvFromUri(Uri uri) {
         try (InputStream in = getContentResolver().openInputStream(uri)) {
             if (in == null) {
-                Toast.makeText(this, "CSV-Datei konnte nicht geöffnet werden.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.csv_open_error), Toast.LENGTH_LONG).show();
                 return;
             }
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
@@ -2552,9 +2773,9 @@ public class MainActivity extends Activity {
 
             if (parsed.earliestTrackedDate == null && parsed.entries.isEmpty()) {
                 new AlertDialog.Builder(this)
-                        .setTitle("Import fehlgeschlagen")
-                        .setMessage("Die ausgewählte Datei enthält keine gültigen Tagebuch-Daten im No-Drink Buddy CSV-Format.")
-                        .setPositiveButton("OK", null)
+                        .setTitle(R.string.csv_import_failed_title)
+                        .setMessage(R.string.csv_import_no_data)
+                        .setPositiveButton(R.string.btn_ok, null)
                         .show();
                 return;
             }
@@ -2568,27 +2789,27 @@ public class MainActivity extends Activity {
             int duplicates = counts[1];
 
             StringBuilder summary = new StringBuilder();
-            summary.append(added).append(added == 1 ? " Eintrag importiert." : " Einträge importiert.");
+            summary.append(added == 1
+                    ? getString(R.string.csv_import_added_one)
+                    : getString(R.string.csv_import_added_other, added));
             if (duplicates > 0) {
-                summary.append("\n").append(duplicates).append(" bereits vorhandene Einträge wurden übersprungen.");
+                summary.append("\n").append(getString(R.string.csv_import_duplicates, duplicates));
             }
             if (parsed.earliestTrackedDate != null) {
-                summary.append("\nAlkoholfreie Tage ab ")
-                        .append(parsed.earliestTrackedDate.format(SHORT_DATE_FMT))
-                        .append(" übernommen.");
+                summary.append("\n").append(getString(R.string.csv_import_dry_since, formatShortDate(parsed.earliestTrackedDate)));
             }
             if (parsed.skippedInvalidRows > 0) {
-                summary.append("\n").append(parsed.skippedInvalidRows).append(" ungültige Zeilen übersprungen.");
+                summary.append("\n").append(getString(R.string.csv_import_invalid, parsed.skippedInvalidRows));
             }
 
             renderCurrentTab();
             new AlertDialog.Builder(this)
-                    .setTitle("CSV-Import abgeschlossen")
+                    .setTitle(R.string.csv_import_done_title)
                     .setMessage(summary.toString())
-                    .setPositiveButton("OK", null)
+                    .setPositiveButton(R.string.btn_ok, null)
                     .show();
         } catch (Exception e) {
-            Toast.makeText(this, "Import fehlgeschlagen: " + e.getLocalizedMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.csv_import_error, String.valueOf(e.getLocalizedMessage())), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2605,18 +2826,18 @@ public class MainActivity extends Activity {
             boolean granted = ReminderScheduler.hasNotificationPermission(this);
             if (pendingEnableReminder) {
                 pendingEnableReminder = false;
-                Models.AppSettings s = prefs.loadSettings();
+                Models.AppSettings s = loadLocalizedSettings();
                 if (granted) {
                     prefs.updateReminder(true, s.reminderHour, s.reminderMinute);
                     ReminderScheduler.scheduleDailyReminder(this, s.reminderHour, s.reminderMinute);
                     Toast.makeText(
                             this,
-                            String.format(GERMAN, "Tages-Erinnerung um %02d:%02d Uhr aktiviert.", s.reminderHour, s.reminderMinute),
+                            getString(R.string.toast_reminder_enabled, formatClockTime(s.reminderHour, s.reminderMinute)),
                             Toast.LENGTH_SHORT
                     ).show();
                 } else {
                     prefs.updateReminder(false, s.reminderHour, s.reminderMinute);
-                    Toast.makeText(this, "Ohne Benachrichtigungs-Berechtigung kann keine Erinnerung angezeigt werden.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.toast_notif_perm_needed), Toast.LENGTH_LONG).show();
                 }
             }
             renderCurrentTab();
@@ -2637,19 +2858,19 @@ public class MainActivity extends Activity {
                     BuddyTelephonyHelper.extractPickedPhoneContact(this, uri);
             if (contact != null) {
                 db.insertBuddy(contact.name, contact.phoneNumber);
-                Toast.makeText(this, contact.name + " als Buddy hinzugefügt.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.toast_contact_added, contact.name), Toast.LENGTH_SHORT).show();
                 renderCurrentTab();
             } else {
-                Toast.makeText(this, "Kontakt konnte nicht gelesen werden.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.toast_contact_error), Toast.LENGTH_SHORT).show();
             }
         } else if (requestCode == REQ_SAVE_CSV) {
             try (OutputStream out = getContentResolver().openOutputStream(uri)) {
                 if (out != null) {
                     out.write(buildCurrentDiaryCsv().getBytes(StandardCharsets.UTF_8));
-                    Toast.makeText(this, "Tagebuch als CSV gespeichert.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.csv_save_success), Toast.LENGTH_SHORT).show();
                 }
             } catch (Exception e) {
-                Toast.makeText(this, "Speichern fehlgeschlagen: " + e.getLocalizedMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.csv_save_error, String.valueOf(e.getLocalizedMessage())), Toast.LENGTH_LONG).show();
             }
         } else if (requestCode == REQ_IMPORT_CSV) {
             importCsvFromUri(uri);

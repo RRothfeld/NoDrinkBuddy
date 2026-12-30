@@ -35,6 +35,10 @@ public class AppPreferences {
     }
 
     public Models.AppSettings loadSettings() {
+        return loadSettings(DEFAULT_SMS_TEMPLATE);
+    }
+
+    public Models.AppSettings loadSettings(String localizedDefaultSmsTemplate) {
         String storedDate = prefs.getString(KEY_FIRST_TRACKING_DATE, null);
         LocalDate firstDate;
         if (storedDate != null) {
@@ -48,9 +52,12 @@ public class AppPreferences {
             prefs.edit().putString(KEY_FIRST_TRACKING_DATE, firstDate.toString()).apply();
         }
 
-        String sms = prefs.getString(KEY_SMS_TEMPLATE, DEFAULT_SMS_TEMPLATE);
-        if (sms == null || sms.trim().isEmpty()) {
-            sms = DEFAULT_SMS_TEMPLATE;
+        String fallbackSms = (localizedDefaultSmsTemplate != null && !localizedDefaultSmsTemplate.trim().isEmpty())
+                ? localizedDefaultSmsTemplate
+                : DEFAULT_SMS_TEMPLATE;
+        String sms = prefs.getString(KEY_SMS_TEMPLATE, null);
+        if (sms == null || sms.trim().isEmpty() || DEFAULT_SMS_TEMPLATE.equals(sms)) {
+            sms = fallbackSms;
         }
 
         double beer = DrinkCategory.roundToOneDecimal(
@@ -94,14 +101,15 @@ public class AppPreferences {
     }
 
     public void updateSmsTemplate(String template) {
-        String cleaned = (template == null || template.trim().isEmpty())
-                ? DEFAULT_SMS_TEMPLATE
-                : template.trim();
-        prefs.edit().putString(KEY_SMS_TEMPLATE, cleaned).apply();
+        if (template == null || template.trim().isEmpty()) {
+            prefs.edit().remove(KEY_SMS_TEMPLATE).apply();
+        } else {
+            prefs.edit().putString(KEY_SMS_TEMPLATE, template.trim()).apply();
+        }
     }
 
     public void resetSmsTemplate() {
-        updateSmsTemplate(DEFAULT_SMS_TEMPLATE);
+        prefs.edit().remove(KEY_SMS_TEMPLATE).apply();
     }
 
     public void updateAbv(DrinkCategory category, double abvPercent) {
