@@ -50,8 +50,9 @@ public final class CsvImporter {
             String line = lines[i].trim();
             if (line.isEmpty()) continue;
 
-            // Detect header row & delimiter
-            if (i == 0 && line.toLowerCase().startsWith("datum")) {
+            // Detect header row & delimiter (DE, EN, FR)
+            String lowerLine = line.toLowerCase();
+            if (i == 0 && (lowerLine.startsWith("datum") || lowerLine.startsWith("date"))) {
                 if (!line.contains(";") && line.contains(",")) {
                     delimiter = ',';
                 }
@@ -83,9 +84,7 @@ public final class CsvImporter {
             String statusCol = cols.size() > 6 ? cols.get(6).trim() : "";
 
             // Alcohol-free day row: preserves earliest tracked date without adding a drink entry
-            if (catCol.equalsIgnoreCase("Alkoholfrei")
-                    || statusCol.equalsIgnoreCase("Alkoholfrei")
-                    || mlCol.equals("0")) {
+            if (isDryMarker(catCol) || isDryMarker(statusCol) || mlCol.equals("0")) {
                 continue;
             }
 
@@ -141,18 +140,31 @@ public final class CsvImporter {
         return new ParsedCsv(entries, earliestDate, skippedInvalid);
     }
 
+    private static boolean isDryMarker(String raw) {
+        if (raw == null) return false;
+        String lower = raw.trim().toLowerCase();
+        return lower.equals("alkoholfrei")
+                || lower.equals("alcohol-free")
+                || lower.equals("alcohol free")
+                || lower.equals("sans alcool");
+    }
+
     private static DrinkCategory parseCategory(String raw) {
         if (raw == null) return null;
         String lower = raw.trim().toLowerCase();
         switch (lower) {
             case "bier":
             case "beer":
+            case "bière":
+            case "biere":
                 return DrinkCategory.BEER;
             case "wein":
             case "wine":
+            case "vin":
                 return DrinkCategory.WINE;
             case "spirituosen":
             case "spirits":
+            case "spiritueux":
                 return DrinkCategory.SPIRITS;
             default:
                 return null;

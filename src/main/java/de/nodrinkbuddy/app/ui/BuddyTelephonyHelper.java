@@ -11,6 +11,7 @@ import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.telephony.SmsManager;
 
+import de.nodrinkbuddy.app.R;
 import de.nodrinkbuddy.app.data.Models;
 
 import java.util.ArrayList;
@@ -42,12 +43,12 @@ public final class BuddyTelephonyHelper {
             this.message = message;
         }
 
-        public static SmsResult sentDirectly(int count) {
-            return new SmsResult(true, false, count, "SMS an " + count + " Buddy(s) gesendet.");
+        public static SmsResult sentDirectly(Context context, int count) {
+            return new SmsResult(true, false, count, context.getString(R.string.sms_sent_directly, count));
         }
 
-        public static SmsResult openedSmsApp(int count) {
-            return new SmsResult(true, true, count, "SMS-App mit Empfängern & Text geöffnet – bitte dort auf Senden tippen.");
+        public static SmsResult openedSmsApp(Context context, int count) {
+            return new SmsResult(true, true, count, context.getString(R.string.sms_opened_app));
         }
 
         public static SmsResult failed(String reason) {
@@ -89,11 +90,11 @@ public final class BuddyTelephonyHelper {
      */
     public static SmsResult sendSmsToAllBuddies(Context context, List<Models.Buddy> buddies, String message) {
         if (buddies == null || buddies.isEmpty()) {
-            return SmsResult.failed("Keine Buddies hinterlegt.");
+            return SmsResult.failed(context.getString(R.string.sms_err_no_buddies));
         }
         String cleanText = message == null ? "" : message.trim();
         if (cleanText.isEmpty()) {
-            return SmsResult.failed("SMS-Nachricht ist leer.");
+            return SmsResult.failed(context.getString(R.string.sms_err_empty));
         }
 
         if (!hasSmsPermission(context)) {
@@ -116,9 +117,9 @@ public final class BuddyTelephonyHelper {
                 }
             }
             if (sentCount > 0) {
-                return SmsResult.sentDirectly(sentCount);
+                return SmsResult.sentDirectly(context, sentCount);
             }
-            return SmsResult.failed("Keine gültigen Telefonnummern gefunden.");
+            return SmsResult.failed(context.getString(R.string.sms_err_no_numbers));
         } catch (Exception e) {
             return openSmsComposerFallback(context, buddies, cleanText);
         }
@@ -136,7 +137,7 @@ public final class BuddyTelephonyHelper {
             }
         }
         if (count == 0) {
-            return SmsResult.failed("Keine gültigen Telefonnummern gefunden.");
+            return SmsResult.failed(context.getString(R.string.sms_err_no_numbers));
         }
         try {
             Intent intent = new Intent(Intent.ACTION_SENDTO);
@@ -144,9 +145,9 @@ public final class BuddyTelephonyHelper {
             intent.putExtra("sms_body", message);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
-            return SmsResult.openedSmsApp(count);
+            return SmsResult.openedSmsApp(context, count);
         } catch (Exception e) {
-            return SmsResult.failed("Keine SMS-App gefunden.");
+            return SmsResult.failed(context.getString(R.string.sms_err_no_app));
         }
     }
 
@@ -159,7 +160,7 @@ public final class BuddyTelephonyHelper {
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType("text/plain");
             intent.putExtra(Intent.EXTRA_TEXT, message);
-            Intent chooser = Intent.createChooser(intent, "Text mit anderer App teilen");
+            Intent chooser = Intent.createChooser(intent, context.getString(R.string.share_chooser_title));
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(chooser);
             return true;
