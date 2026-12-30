@@ -17,10 +17,22 @@ RES_ZIP="$BUILD_DIR/res.zip"
 UNSIGNED_APK="$BUILD_DIR/app-unsigned.apk"
 ALIGNED_APK="$BUILD_DIR/app-aligned.apk"
 FINAL_APK="$PROJECT_DIR/dist/No-Drink-Buddy-v${VERSION_NAME}.apk"
-KEYSTORE="$PROJECT_DIR/signing/no-drink-buddy-release.jks"
+KEYSTORE="${NDB_KEYSTORE:-$PROJECT_DIR/signing/no-drink-buddy-release.jks}"
 KEY_ALIAS="${NDB_KEY_ALIAS:-nodrinkbuddy}"
-STORE_PASS="${NDB_STORE_PASS:-nodrinkbuddy2026}"
-KEY_PASS="${NDB_KEY_PASS:-nodrinkbuddy2026}"
+STORE_PASS="${NDB_STORE_PASS:-}"
+KEY_PASS="${NDB_KEY_PASS:-$STORE_PASS}"
+
+if [[ ! -f "$KEYSTORE" ]]; then
+  echo "ERROR: Keystore not found at $KEYSTORE" >&2
+  echo "Create one first (see README.md) or set NDB_KEYSTORE=/path/to/keystore.jks" >&2
+  exit 1
+fi
+
+if [[ -z "$STORE_PASS" ]]; then
+  echo "ERROR: NDB_STORE_PASS environment variable is required to sign the APK." >&2
+  echo "Example: NDB_STORE_PASS=\"<password>\" ./build_apk.sh" >&2
+  exit 1
+fi
 
 rm -rf "$BUILD_DIR"
 mkdir -p "$GEN_DIR" "$OBJ_DIR" "$DEX_DIR" "$PROJECT_DIR/dist" "$BUILD_DIR/test-classes"
@@ -82,5 +94,8 @@ echo "[7/7] Signing release APK (v2 + v3)..."
   --out "$FINAL_APK" \
   "$ALIGNED_APK"
 
-cp "$FINAL_APK" "/home/antigravity/No-Drink-Buddy-v${VERSION_NAME}.apk"
+if [[ -n "${NDB_COPY_DIR:-}" ]]; then
+  mkdir -p "$NDB_COPY_DIR"
+  cp "$FINAL_APK" "$NDB_COPY_DIR/No-Drink-Buddy-v${VERSION_NAME}.apk"
+fi
 echo "SUCCESS: Signed release APK created at $FINAL_APK"
