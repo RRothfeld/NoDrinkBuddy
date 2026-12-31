@@ -5,27 +5,27 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Proposal A: Two-tone filled embracing silhouettes with true transparent heart cutout (evenOdd) -->
+    <!-- Harmonized two-tone embracing silhouettes with transparent heart cutout -->
 
     <!-- Left head (warm cream-peach) -->
     <path
         android:fillColor="#F7CCB8"
-        android:pathData="M44.5,28.5 A7.3,7.3 0 1,0 44.5,43.1 A7.3,7.3 0 1,0 44.5,28.5 Z" />
+        android:pathData="M46.4,33.2 A5.8,5.8 0 1,0 46.4,44.9 A5.8,5.8 0 1,0 46.4,33.2 Z" />
 
-    <!-- Right head (pure white) -->
+    <!-- Right head (soft sage-tinted off-white) -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M63.5,28.5 A7.3,7.3 0 1,0 63.5,43.1 A7.3,7.3 0 1,0 63.5,28.5 Z" />
+        android:fillColor="#F5F7F4"
+        android:pathData="M61.6,33.2 A5.8,5.8 0 1,0 61.6,44.9 A5.8,5.8 0 1,0 61.6,33.2 Z" />
 
-    <!-- Left/base filled silhouette (warm cream-peach) with heart negative-space cutout -->
+    <!-- Left/base embracing silhouette (warm cream-peach) with heart negative-space cutout -->
     <path
         android:fillColor="#F7CCB8"
         android:fillType="evenOdd"
-        android:pathData="M54,81.5 C37.5,74.5 31.5,62 34,53 C36,46 46,45 54,49.5 C62,45 72,46 74,53 C76.5,62 70.5,74.5 54,81.5 Z M54,69.5 C52.8,68 46,63.6 46,59.8 C46,56 50.3,54.7 54,58.5 C57.7,54.7 62,56 62,59.8 C62,63.6 55.2,68 54,69.5 Z" />
+        android:pathData="M54.0,75.6 C40.8,70.0 36.0,60.0 38.0,52.8 C39.6,47.2 47.6,46.4 54.0,50.0 C60.4,46.4 68.4,47.2 70.0,52.8 C72.0,60.0 67.2,70.0 54.0,75.6 Z M54.0,66.0 C53.0,64.8 47.6,61.3 47.6,58.2 C47.6,55.2 51.0,54.2 54.0,57.2 C57.0,54.2 60.4,55.2 60.4,58.2 C60.4,61.3 55.0,64.8 54.0,66.0 Z" />
 
-    <!-- Right embracing silhouette (pure white) with matching heart negative-space cutout -->
+    <!-- Right embracing silhouette (soft sage-tinted off-white) with matching heart negative-space cutout -->
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#F5F7F4"
         android:fillType="evenOdd"
-        android:pathData="M54,81.5 C70.5,74.5 76.5,62 74,53 C72.2,46.8 64,45.5 56.5,48.8 C47.5,52.5 39,56.8 36,63.5 C39.5,71.8 46.5,78 54,81.5 Z M54,69.5 C52.8,68 46,63.6 46,59.8 C46,56 50.3,54.7 54,58.5 C57.7,54.7 62,56 62,59.8 C62,63.6 55.2,68 54,69.5 Z" />
+        android:pathData="M54.0,75.6 C67.2,70.0 72.0,60.0 70.0,52.8 C68.4,47.2 60.4,46.4 54.0,50.0 C47.6,52.8 42.0,55.8 39.6,61.2 C42.4,67.8 48.0,72.8 54.0,75.6 Z M54.0,66.0 C53.0,64.8 47.6,61.3 47.6,58.2 C47.6,55.2 51.0,54.2 54.0,57.2 C57.0,54.2 60.4,55.2 60.4,58.2 C60.4,61.3 55.0,64.8 54.0,66.0 Z" />
 </vector>
