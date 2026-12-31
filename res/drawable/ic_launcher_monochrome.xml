@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Monochrome Android 13+ themed icon preserving embracing silhouette and transparent heart cutout -->
+
+    <!-- Left head (softer tone for subtle embrace depth) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.72"
+        android:pathData="M46.4,33.2 A5.8,5.8 0 1,0 46.4,44.9 A5.8,5.8 0 1,0 46.4,33.2 Z" />
+
+    <!-- Right head -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M61.6,33.2 A5.8,5.8 0 1,0 61.6,44.9 A5.8,5.8 0 1,0 61.6,33.2 Z" />
+
+    <!-- Left/base embracing silhouette with transparent heart cutout -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.72"
+        android:fillType="evenOdd"
+        android:pathData="M54.0,75.6 C40.8,70.0 36.0,60.0 38.0,52.8 C39.6,47.2 47.6,46.4 54.0,50.0 C60.4,46.4 68.4,47.2 70.0,52.8 C72.0,60.0 67.2,70.0 54.0,75.6 Z M54.0,66.0 C53.0,64.8 47.6,61.3 47.6,58.2 C47.6,55.2 51.0,54.2 54.0,57.2 C57.0,54.2 60.4,55.2 60.4,58.2 C60.4,61.3 55.0,64.8 54.0,66.0 Z" />
+
+    <!-- Right embracing silhouette with matching transparent heart cutout -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54.0,75.6 C67.2,70.0 72.0,60.0 70.0,52.8 C68.4,47.2 60.4,46.4 54.0,50.0 C47.6,52.8 42.0,55.8 39.6,61.2 C42.4,67.8 48.0,72.8 54.0,75.6 Z M54.0,66.0 C53.0,64.8 47.6,61.3 47.6,58.2 C47.6,55.2 51.0,54.2 54.0,57.2 C57.0,54.2 60.4,55.2 60.4,58.2 C60.4,61.3 55.0,64.8 54.0,66.0 Z" />
+</vector>
